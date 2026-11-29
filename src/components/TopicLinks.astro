@@ -1,0 +1,23 @@
+---
+import { topicHref, type Topic } from '../lib/topics';
+
+interface Props {
+  topics: Topic[];
+  references: { id: string }[];
+}
+
+const { topics, references } = Astro.props;
+const matches = topics.filter((topic) =>
+  references.some(({ id }) => id === topic.id),
+);
+---
+
+{matches.length > 0 && (
+  <span class="topic-links" role="group" aria-label="Topics">
+    {matches.map((topic) => (
+      <a href={topicHref(topic)} lang={topic.data.lang}>
+        {topic.data.title}
+      </a>
+    ))}
+  </span>
+)}
