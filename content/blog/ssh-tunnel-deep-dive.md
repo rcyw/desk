@@ -338,6 +338,8 @@ remote curl
 把 remote:18080 暴露成 local:3000 的入口
 ```
 
+如果想进一步了解反向隧道如何复用出站连接、管理逻辑流和限制可访问的本地服务，可以接着读 [《反向隧道深入学习》](../reverse-tunnel-deep-dive/)。
+
 ---
 
 ## 4. `ssh -D`：Dynamic Forwarding，本地 SOCKS 代理
