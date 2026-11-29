@@ -274,6 +274,11 @@
   font-variant-numeric: tabular-nums;
 }
 
+.project-topics {
+  --topic-folder-size: 16px;
+  --topic-column-gap: 7px;
+}
+
 .project-topics .blog-heading {
   display: flex;
   align-items: baseline;
@@ -284,22 +289,33 @@
   background: var(--reading-panel);
 }
 
+.project-topics .blog-heading h1 {
+  margin-inline-start: calc(var(--topic-folder-size) + var(--topic-column-gap));
+  font-size: calc(0.8125rem * var(--reading-scale));
+}
+
 .topic-count-heading {
   color: var(--reading-muted);
   font: 400 calc(0.75rem * var(--reading-scale)) / 1.3 var(--p9-font);
 }
 
 .project-topics .topic-preview {
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-areas: 'icon title meta' '. description description';
-  column-gap: 7px;
+  grid-template-columns: var(--topic-folder-size) minmax(0, 1fr) minmax(
+      3ch,
+      max-content
+    );
+  grid-template-areas: 'icon title meta' '. description meta';
+  column-gap: var(--topic-column-gap);
   padding-inline: 7px;
 }
 
 .project-topics .p9-pixel-icon {
   grid-area: icon;
-  align-self: start;
-  margin-top: 0.15em;
+  align-self: center;
+}
+
+.project-topics .topic-meta {
+  align-self: center;
 }
 
 .project-topics .topic-preview:is(:hover, :focus-visible) {
@@ -313,6 +329,135 @@
 
 :is(.post-preview, .topic-preview):active {
   background: var(--reading-press);
+}
+
+/* Open Desk windows keep their content across route changes. */
+.project-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(9rem, 28cqi, 14rem);
+  align-items: start;
+  column-gap: clamp(12px, 2.5cqi, 22px);
+  padding-block: 8px;
+}
+
+.project-row .post-preview {
+  display: block;
+  padding: 0;
+}
+
+.project-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px 9px;
+  color: var(--reading-muted);
+  font: 400 calc(0.71875rem * var(--reading-scale)) / 1.45 var(--p9-body-font);
+}
+
+.project-meta time {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.project-meta time:only-child {
+  margin-block-start: 2px;
+}
+
+@container blog (max-width: 560px) {
+  .project-row {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 6px;
+  }
+
+  .project-meta {
+    --topic-links-align: flex-start;
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .project-meta time {
+    margin-inline-start: auto;
+  }
+}
+
+.blog-post-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: clamp(12px, 2.5cqi, 22px);
+  padding-block: 5px;
+}
+
+.blog-post-title {
+  display: block;
+  padding-block: 1px;
+  color: inherit;
+  text-decoration: none;
+  text-underline-offset: 0.18em;
+}
+
+.blog-post-title:is(:hover, :focus-visible) {
+  text-decoration: underline;
+}
+
+.blog-post-meta {
+  display: flex;
+  align-items: center;
+  gap: 5px clamp(8px, 1.6cqi, 15px);
+  max-inline-size: min(43cqi, 20rem);
+  color: var(--reading-muted);
+  font: 400 calc(0.71875rem * var(--reading-scale)) / 1.45 var(--p9-body-font);
+}
+
+.blog-post-meta time {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@container blog (max-width: 560px) {
+  .blog-post-row {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 2px;
+    padding-block: 6px;
+  }
+
+  .blog-post-meta {
+    --topic-links-align: flex-start;
+    max-inline-size: none;
+  }
+}
+
+.topic-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: var(--topic-links-align, flex-end);
+  gap: 4px;
+  min-width: 0;
+}
+
+.topic-links a {
+  padding: 2px 6px;
+  border: 1px solid var(--reading-rule);
+  border-radius: 3px;
+  background: var(--reading-panel);
+  color: var(--reading-muted);
+  font-weight: 550;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+  text-underline-offset: 0.18em;
+}
+
+.topic-links a:is(:hover, :focus-visible) {
+  border-color: currentColor;
+  color: var(--reading-link);
+  text-decoration: underline;
+}
+
+@media (pointer: coarse) {
+  .topic-links a {
+    padding-block: 4px;
+  }
 }
 
 .blog-footer {

@@ -272,6 +272,15 @@ topics: [research]
       await t.test(
         'the topic index, topic page, and article link to each other',
         () => {
+          const row = home
+            .match(/<li\b[^>]*class="blog-post-row"[^>]*>[\s\S]*?<\/li>/g)
+            ?.find((html) => html.includes(`href="${articlePath}"`));
+          assert.deepEqual(
+            [...(row ?? '').matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>/g)].map(
+              ([, href]) => href,
+            ),
+            [articlePath, topicPath],
+          );
           assert.ok(topics.includes(`href="${topicPath}"`));
           assert.ok(topic.includes(`href="${articlePath}"`));
           assert.ok(article.includes(`href="${topicPath}"`));
@@ -315,7 +324,7 @@ topics: [research]
           assert.match(library, /class="p9-window-title">GitHub<\/span>/);
           assert.match(library, /aria-label="GitHub navigation"/);
           assert.ok(library.includes(`href="${projectPath}"`));
-          assert.match(library, /<p>从运行历史跟踪一次恢复。<\/p>/);
+          assert.match(library, /<p\b[^>]*>从运行历史跟踪一次恢复。<\/p>/);
           assert.ok(library.includes('href="/desk/github/page/2/" rel="next"'));
           assert.ok(secondPage.includes('href="/desk/github/" rel="prev"'));
           assert.ok(secondPage.includes('href="/desk/github/published-note/"'));
@@ -345,13 +354,15 @@ topics: [research]
           const research = base + 'research/';
           const workflow = base + 'workflow-systems/';
           const project = '/desk/github/temporal-worker-restart/';
-          const [index, first, next, single, detail] = await Promise.all([
-            readPage(base),
-            readPage(research),
-            readPage(research + 'page/2/'),
-            readPage(workflow),
-            readPage(project),
-          ]);
+          const [library, index, first, next, single, detail] =
+            await Promise.all([
+              readPage('/desk/github/'),
+              readPage(base),
+              readPage(research),
+              readPage(research + 'page/2/'),
+              readPage(workflow),
+              readPage(project),
+            ]);
           assert.ok(index.includes('aria-label="GitHub navigation"'));
           assert.match(
             index,
@@ -385,6 +396,21 @@ topics: [research]
           assert.ok(first.includes(`href="${project}"`));
           assert.ok(single.includes(`href="${project}"`));
           assert.equal((single.match(/class="post-preview"/g) ?? []).length, 1);
+          const projectLinks = (html) => {
+            const row = html
+              .match(/<li\b[^>]*class="project-row"[^>]*>[\s\S]*?<\/li>/g)
+              ?.find((item) => item.includes(`href="${project}"`));
+            return [
+              ...(row ?? '').matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>/g),
+            ].map(([, href]) => href);
+          };
+          assert.deepEqual(projectLinks(library), [
+            project,
+            workflow,
+            research,
+          ]);
+          assert.deepEqual(projectLinks(first), [project, workflow]);
+          assert.deepEqual(projectLinks(single), [project, research]);
           for (const path of [base, workflow, research])
             assert.ok(detail.includes(`href="${path}"`));
           for (const html of [index, first, next, single, detail]) {

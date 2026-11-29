@@ -37,6 +37,9 @@ export async function readBlog() {
 }
 
 export async function readBlogPages() {
-  const { posts } = await readBlog();
-  return paginateEntries(posts, deskApps.blog.entryPath);
+  const { posts, topics } = await readBlog();
+  return {
+    pages: paginateEntries(posts, deskApps.blog.entryPath),
+    topics: topics.map(({ topic }) => topic),
+  };
 }

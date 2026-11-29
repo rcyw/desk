@@ -1,28 +1,37 @@
 ---
 import type { CollectionEntry } from 'astro:content';
+import TopicLinks from './TopicLinks.astro';
 
 interface Props {
   entries: CollectionEntry<'posts' | 'github'>[];
   hrefFor: (id: string) => string;
-  showDescriptions?: boolean;
+  projectTopics?: CollectionEntry<'githubTopics'>[];
 }
 
-const { entries, hrefFor, showDescriptions = false } = Astro.props;
+const { entries, hrefFor, projectTopics } = Astro.props;
 ---
 
 <ol class="post-list" role="list">
   {entries.map(({ id, data }) => (
-    <li>
+    <li class:list={{ 'project-row': projectTopics }}>
       <a class="post-preview" href={hrefFor(id)} data-astro-reload>
         <div
-          class={showDescriptions ? 'post-preview-copy' : undefined}
+          class={projectTopics ? 'post-preview-copy' : undefined}
           lang={data.lang}
         >
           <h2 class="post-preview-title">{data.title}</h2>
-          {showDescriptions && <p>{data.description}</p>}
+          {projectTopics && <p>{data.description}</p>}
         </div>
-        <time datetime={data.publishedAt}>{data.publishedAt}</time>
+        {!projectTopics && (
+          <time datetime={data.publishedAt}>{data.publishedAt}</time>
+        )}
       </a>
+      {projectTopics && (
+        <div class="project-meta">
+          <TopicLinks topics={projectTopics} references={data.topics} />
+          <time datetime={data.publishedAt}>{data.publishedAt}</time>
+        </div>
+      )}
     </li>
   ))}
 </ol>

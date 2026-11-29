@@ -1,15 +1,16 @@
 ---
-import ArticleList from './ArticleList.astro';
+import type { CollectionEntry } from 'astro:content';
+import TopicLinks from './TopicLinks.astro';
 import SiteLayout from '../layouts/SiteLayout.astro';
-import { postHref } from '../lib/blog';
-import type { BlogPost } from '../lib/blog';
+import { postHref, type BlogPost } from '../lib/blog';
 import type { EntryPage } from '../lib/pagination';
 
 interface Props {
   page: EntryPage<BlogPost>;
+  topics: CollectionEntry<'blogTopics'>[];
 }
 
-const { page } = Astro.props;
+const { page, topics } = Astro.props;
 ---
 
 <SiteLayout
@@ -18,7 +19,21 @@ const { page } = Astro.props;
 >
   <h1 class="visually-hidden">Posts</h1>
   {page.entries.length ? (
-    <ArticleList entries={page.entries} hrefFor={postHref} />
+    <ol class="post-list" role="list">
+      {page.entries.map(({ id, data }) => (
+        <li class="blog-post-row">
+          <h2 class="post-preview-title" lang={data.lang}>
+            <a class="blog-post-title" href={postHref(id)} data-astro-reload>
+              {data.title}
+            </a>
+          </h2>
+          <div class="blog-post-meta">
+            <TopicLinks topics={topics} references={data.topics} />
+            <time datetime={data.publishedAt}>{data.publishedAt}</time>
+          </div>
+        </li>
+      ))}
+    </ol>
   ) : (
     <p>No posts yet.</p>
   )}

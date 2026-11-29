@@ -88,3 +88,37 @@ for (const [name, browser, options] of [
     assert.deepEqual(errors, []);
   });
 }
+
+test('the open GitHub window keeps its project columns when switching to Blog', async (t) => {
+  const server = await preview({
+    logLevel: 'silent',
+    server: { host: '127.0.0.1', port: 0 },
+  });
+  t.after(() => server.stop());
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({
+    viewport: { width: 848, height: 854 },
+  });
+  const root = `http://127.0.0.1:${server.port}/desk/`;
+  await page.goto(root + 'github/');
+  await page.locator('.p9-desktop[data-viewport-ready="true"]').waitFor();
+
+  const row = page.locator('#github-content .project-row').first();
+  const columns = async () => {
+    const content = await row.locator('.post-preview').boundingBox();
+    const metadata = await row.locator('.project-meta').boundingBox();
+    assert.ok(content && metadata);
+    assert.ok(metadata.x > content.x + content.width);
+    assert.equal(metadata.y, content.y);
+  };
+  await columns();
+
+  await page
+    .getByRole('navigation', { name: 'GitHub navigation' })
+    .getByRole('link', { name: 'Blog', exact: true })
+    .click();
+  await page.waitForURL(root + 'blog/');
+  await page.locator('#main-content .blog-post-row').first().waitFor();
+  await columns();
+});

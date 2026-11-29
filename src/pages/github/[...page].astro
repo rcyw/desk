@@ -9,6 +9,7 @@ import { topicHref } from '../../lib/topics';
 
 export async function getStaticPaths() {
   const { projects, topics } = await readGitHub();
+  const definitions = topics.map(({ topic }) => topic);
   const base = deskApps.github.entryPath;
   const lists = [
     { entries: projects, path: base, topic: undefined },
@@ -18,20 +19,22 @@ export async function getStaticPaths() {
       topic,
     })),
   ];
-  return lists.flatMap(({ entries, path, topic }) =>
-    paginateEntries(entries, path).map((page) => ({
+  return lists.flatMap(({ entries, path, topic }) => {
+    const projectTopics = definitions.filter(({ id }) => id !== topic?.id);
+    return paginateEntries(entries, path).map((page) => ({
       params: { page: page.path.slice(base.length, -1) || undefined },
-      props: { page, topic },
-    })),
-  );
+      props: { page, topic, projectTopics },
+    }));
+  });
 }
 
 interface Props {
   page: EntryPage<Project>;
   topic?: CollectionEntry<'githubTopics'>;
+  projectTopics: CollectionEntry<'githubTopics'>[];
 }
 
-const { page, topic } = Astro.props;
+const { page, topic, projectTopics } = Astro.props;
 const section = topic?.data.title ?? 'GitHub';
 const title =
   page.current === 1 ? section : `${section} · Page ${page.current}`;
@@ -54,7 +57,7 @@ const title =
     <ArticleList
       entries={page.entries}
       hrefFor={projectHref}
-      showDescriptions
+      projectTopics={projectTopics}
     />
   ) : (
     <p>No project references yet.</p>

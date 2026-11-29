@@ -2,7 +2,10 @@
 import BlogIndex from '../components/BlogIndex.astro';
 import { readBlogPages } from '../lib/blog';
 
-const [page] = await readBlogPages();
+const {
+  pages: [page],
+  topics,
+} = await readBlogPages();
 ---
 
-<BlogIndex page={page} />
+<BlogIndex page={page} topics={topics} />
