@@ -1,0 +1,47 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import { deskApps, researchName } from '../../lib/desk-apps';
+import { paginateEntries, type EntryPage } from '../../lib/pagination';
+import {
+  readResearchNotes,
+  researchHref,
+  type ResearchNote,
+} from '../../lib/research';
+
+export async function getStaticPaths() {
+  const base = deskApps.research.entryPath;
+  return paginateEntries(await readResearchNotes(), base).map((page) => ({
+    params: { page: page.path.slice(base.length, -1) || undefined },
+    props: { page },
+  }));
+}
+
+interface Props {
+  page: EntryPage<ResearchNote>;
+}
+
+const { page } = Astro.props;
+const title =
+  page.current === 1 ? researchName : `${researchName} · Page ${page.current}`;
+---
+
+<SiteLayout app="research" title={title} pagination={page}>
+  <h1 class="visually-hidden">{researchName}</h1>
+  {page.entries.length ? (
+    <ol class="post-list" role="list">
+      {page.entries.map(({ id, data }) => (
+        <li>
+          <a class="post-preview" href={researchHref(id)} data-astro-reload>
+            <div class="post-preview-copy" lang={data.lang}>
+              <h2 class="post-preview-title">{data.title}</h2>
+              <p>{data.description}</p>
+            </div>
+            <time datetime={data.archiveDate}>{data.archiveDate}</time>
+          </a>
+        </li>
+      ))}
+    </ol>
+  ) : (
+    <p>No research notes yet.</p>
+  )}
+</SiteLayout>

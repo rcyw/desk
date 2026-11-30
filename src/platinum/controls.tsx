@@ -209,6 +209,22 @@ export function PixelIcon({
             d="M10 12h2v2h2v2h2v2h-2v2h-2v2h-2v-4h2v-2h-2zm8 8h4v2h-4z"
           />
         </g>
+      ) : name === 'research' ? (
+        <g stroke="none">
+          <path fill="#252737" d="M6 2h19v2h3v23h-3v3H6v-2H4V4h2z" />
+          <path fill="#6879a9" d="M6 4h19v22H6z" />
+          <path fill="#a4b6e0" d="M6 4h3v22H6zm3 0h16v2H9z" />
+          <path fill="#ece9db" d="M9 7h14v17H9zm0 19h16v2H9z" />
+          <path fill="#858aa0" d="M11 10h10v1H11zm0 3h10v1H11zm0 3h5v1h-5z" />
+          <path
+            fill="#252737"
+            d="M16 19h6v-2h8v2h2v7h-2v2h-6v2h-8v-2h-2v-7h2z"
+          />
+          <path
+            fill="#c1d4ec"
+            d="M16 21h2v-2h5v2h-5v5h5v2h-5v-2h-2zm8-2h6v6h-2v2h-4v-2h4v-4h-4zm-4 3h6v2h-6z"
+          />
+        </g>
       ) : name === 'info' ? (
         <g {...common}>
           <path fill="#7777aa" d="M8.5 1.5h16l6 6v17l-6 6h-16l-7-6v-17z" />

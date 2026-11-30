@@ -4,12 +4,14 @@ import type { IconName } from '../platinum/types';
 export const siteName = 'Wayne’s Desk';
 export const papersName = 'Papers';
 export const promptsName = 'Prompts';
+export const researchName = 'Research';
 export const deskAppIds = [
   'blog',
   'brief',
   'papers',
   'prompts',
   'github',
+  'research',
 ] as const;
 export type DeskApp = (typeof deskAppIds)[number];
 
@@ -74,5 +76,15 @@ export const deskApps = {
     height: 560,
     xShift: -18,
     cascade: 88,
+  },
+  research: {
+    label: researchName,
+    entryPath: sitePath('/research/'),
+    mainId: 'research-content',
+    icon: 'research',
+    width: 912,
+    height: 380,
+    xShift: -6,
+    cascade: 44,
   },
 } as const satisfies Record<DeskApp, DeskAppConfig>;

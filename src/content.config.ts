@@ -121,6 +121,19 @@ const prompts = defineCollection({
   schema: publication,
 });
 
+const research = defineCollection({
+  loader: glob({
+    base: './content/research',
+    pattern: markdownEntries,
+    generateId: ({ entry }) => libraryId(entry, 'research'),
+  }),
+  schema: publication.safeExtend({
+    archiveDate: z.iso.date(),
+    sourceDate: z.iso.date().optional(),
+    sources: z.array(source.extend({ url: webUrl })).min(1),
+  }),
+});
+
 export const collections = {
   posts,
   github,
@@ -129,4 +142,5 @@ export const collections = {
   briefs,
   papers,
   prompts,
+  research,
 };

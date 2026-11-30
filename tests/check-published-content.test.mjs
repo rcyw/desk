@@ -190,23 +190,53 @@ test('paper notes require built pages and retain their original URLs on rename',
   assert.match(renamed.stderr, /must preserve \/papers\/reading-note\//);
 });
 
-test('prompt collections require built pages at their stable URLs', (t) => {
+for (const collection of ['prompts', 'research']) {
+  test(`${collection} entries require built pages at their stable URLs`, (t) => {
+    const repo = fixture(t);
+    repo.write('README.md', '# Desk\n');
+    const base = repo.commit();
+    repo.write(`content/${collection}/decision-making.md`, '# Decisions\n');
+    const original = repo.commit();
+
+    const missing = repo.check(base);
+    assert.equal(missing.status, 1);
+    assert.match(
+      missing.stderr,
+      /decision-making\.md::This entry has no published page/,
+    );
+
+    repo.write(
+      `dist/${collection}/decision-making/index.html`,
+      '<h1>Decisions</h1>',
+    );
+    const published = repo.check(base);
+    assert.equal(published.status, 0, published.stderr);
+
+    repo.move(
+      `content/${collection}/decision-making.md`,
+      `content/${collection}/renamed.md`,
+    );
+    repo.commit();
+    repo.remove(`dist/${collection}/decision-making/index.html`);
+    repo.write(`dist/${collection}/renamed/index.html`, '<h1>Decisions</h1>');
+    const renamed = repo.check(original);
+    assert.equal(renamed.status, 1);
+    assert.ok(
+      renamed.stderr.includes(`must preserve /${collection}/decision-making/`),
+      renamed.stderr,
+    );
+  });
+}
+
+test('a research note cannot take the pagination URL', (t) => {
   const repo = fixture(t);
   repo.write('README.md', '# Desk\n');
   const base = repo.commit();
-  repo.write('content/prompts/decision-making.md', '# Decisions\n');
+  repo.write('content/research/page.md', '# Reading note\n');
   repo.commit();
-
-  const missing = repo.check(base);
-  assert.equal(missing.status, 1);
-  assert.match(
-    missing.stderr,
-    /decision-making\.md::This entry has no published page/,
-  );
-
-  repo.write('dist/prompts/decision-making/index.html', '<h1>Decisions</h1>');
-  const published = repo.check(base);
-  assert.equal(published.status, 0, published.stderr);
+  const result = repo.check(base);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /Research reserves the slug "page"/);
 });
 
 test('uppercase Markdown extensions outside assets fail validation', (t) => {

@@ -9,11 +9,17 @@ import type { BlogPost } from '../lib/blog';
 import { briefName } from '../lib/briefs';
 import type { Brief } from '../lib/briefs';
 import type { Paper } from '../lib/papers';
+import type { ResearchNote } from '../lib/research';
 import { PixelIcon } from '../platinum';
 import '../styles/paper-document.css';
 
 interface Props {
-  entry: BlogPost | Brief | Paper | CollectionEntry<'prompts' | 'github'>;
+  entry:
+    | BlogPost
+    | Brief
+    | Paper
+    | ResearchNote
+    | CollectionEntry<'prompts' | 'github'>;
   topics?: Topic[];
   issueDate?: string;
 }
@@ -24,14 +30,41 @@ const { title, description, lang, publishedAt, updatedAt, sources } =
   entry.data;
 const kind = 'kind' in entry.data ? entry.data.kind : 'note';
 const paper = 'paper' in entry.data ? entry.data.paper : undefined;
-const isPrompt = entry.collection === 'prompts';
-const isProject = entry.collection === 'github';
+const research = entry.collection === 'research' ? entry.data : undefined;
 const library =
-  entry.collection === 'papers' || isPrompt || isProject
-    ? entry.collection
-    : undefined;
+  entry.collection === 'posts' || entry.collection === 'briefs'
+    ? undefined
+    : entry.collection;
+const isPrompt = library === 'prompts';
+const isProject = library === 'github';
+const libraryTypes = {
+  github: 'Project Reference',
+  papers: 'Paper Note',
+  research: 'Research Note',
+  prompts: undefined,
+};
+const articleType = library
+  ? libraryTypes[library]
+  : issueDate
+    ? briefName
+    : kind === 'note'
+      ? 'Note'
+      : 'Article';
 const outline = headings.filter(({ depth }) => depth === 2 || depth === 3);
-const date = issueDate ?? publishedAt;
+const revisionDate = updatedAt !== publishedAt ? updatedAt : undefined;
+const promptUpdatedAt = isPrompt ? revisionDate : undefined;
+const primaryDate =
+  research?.archiveDate ?? issueDate ?? promptUpdatedAt ?? publishedAt;
+const primaryDateLabel = research
+  ? 'Archive date'
+  : issueDate
+    ? 'Coverage date'
+    : promptUpdatedAt
+      ? 'Updated'
+      : 'Published';
+const showPublicationDate = !!research || primaryDate !== publishedAt;
+const secondaryUpdatedAt =
+  isPrompt || revisionDate === issueDate ? undefined : revisionDate;
 ---
 
 <DocumentLayout
@@ -46,33 +79,39 @@ const date = issueDate ?? publishedAt;
   <article aria-labelledby="article-title">
     <header class="article-header">
       <div class="article-meta" lang="en">
-        {!isPrompt && (
-          <span class="article-type">
-            {isProject
-              ? 'Project Reference'
-              : paper
-                ? 'Paper Note'
-                : issueDate
-                  ? briefName
-                  : kind === 'note'
-                    ? 'Note'
-                    : 'Article'}
-          </span>
-        )}
-        <time datetime={date}>{date}</time>
-        {issueDate && publishedAt !== issueDate && (
-          <span>
-            Published <time datetime={publishedAt}>{publishedAt}</time>
-          </span>
-        )}
-        {updatedAt && (
-          <span>
-            Updated <time datetime={updatedAt}>{updatedAt}</time>
-          </span>
-        )}
+        {articleType && <span class="article-type">{articleType}</span>}
+        <span class="article-primary-date">
+          {promptUpdatedAt ? (
+            <span class="prompt-date-label">{primaryDateLabel}</span>
+          ) : (
+            primaryDateLabel
+          )}{' '}
+          <time datetime={primaryDate}>{primaryDate}</time>
+        </span>
       </div>
       <h1 id="article-title">{title}</h1>
       <p class="article-dek">{description}</p>
+      {(showPublicationDate || secondaryUpdatedAt) && (
+        <div class="article-meta article-publication-dates" lang="en">
+          {research?.sourceDate && (
+            <span>
+              Source date{' '}
+              <time datetime={research.sourceDate}>{research.sourceDate}</time>
+            </span>
+          )}
+          {showPublicationDate && (
+            <span>
+              Published <time datetime={publishedAt}>{publishedAt}</time>
+            </span>
+          )}
+          {secondaryUpdatedAt && (
+            <span>
+              Updated{' '}
+              <time datetime={secondaryUpdatedAt}>{secondaryUpdatedAt}</time>
+            </span>
+          )}
+        </div>
+      )}
       {isProject && <TopicLabels topics={topics} />}
       {paper && (
         <aside class="paper-reference" aria-labelledby="paper-source-heading">

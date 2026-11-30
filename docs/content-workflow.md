@@ -5,6 +5,7 @@
 | 这次要做的事 | 指南 |
 | --- | --- |
 | 写博客、读解一篇原文，或移动已有博文及配图 | [Blog 文章](content-workflow/blog.md) |
+| 从一条链接出发，追查某项变化的机制、证据和适用条件 | [Research 研究笔记](content-workflow/research.md) |
 | 为一个仓库建立或更新项目参考 | [GitHub 项目参考](content-workflow/github.md) |
 | 阅读论文并在 Papers 写作或更新读解 | [Papers 论文读解](content-workflow/papers.md) |
 | 整理可复制的提示词，或更新已有模板 | [Prompts 模板](content-workflow/prompts.md) |

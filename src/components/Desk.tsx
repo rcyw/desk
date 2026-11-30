@@ -268,6 +268,7 @@ export function Desk({ page }: { page: DeskPage }) {
         { label: 'Projects', action: () => openApplication('github') },
         { label: 'Topics', action: () => navigate(topicIndexes.github) },
       ],
+      research: [{ label: 'Notes', action: () => openApplication('research') }],
     };
     return deskAppIds.map((app) => ({
       id: app,

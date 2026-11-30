@@ -11,6 +11,7 @@ export type IconName =
   | 'papers'
   | 'github'
   | 'prompts'
+  | 'research'
   | 'notes'
   | 'terminal'
   | 'trash'

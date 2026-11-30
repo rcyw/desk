@@ -1,4 +1,4 @@
-/* global document, innerWidth */
+/* global caches, document, innerWidth */
 import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -88,6 +88,32 @@ for (const [name, browser, options] of [
     assert.deepEqual(errors, []);
   });
 }
+
+test('the Research index can reopen offline after a visit', async (t) => {
+  const server = await preview({
+    logLevel: 'silent',
+    server: { host: '127.0.0.1', port: 0 },
+  });
+  t.after(() => server.stop());
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const path = `http://127.0.0.1:${server.port}/desk/research/`;
+
+  await page.goto(path);
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  await page.reload();
+  await page.waitForFunction(async (url) => !!(await caches.match(url)), path);
+  await page.context().setOffline(true);
+
+  const response = await page.reload();
+  assert.equal(response.status(), 200);
+  assert.equal(response.fromServiceWorker(), true);
+  await page.locator('.p9-desktop[data-viewport-ready="true"]').waitFor();
+  assert.ok(
+    await page.getByRole('main', { name: 'Research', exact: true }).isVisible(),
+  );
+});
 
 test('the open GitHub window keeps its project columns when switching to Blog', async (t) => {
   const server = await preview({

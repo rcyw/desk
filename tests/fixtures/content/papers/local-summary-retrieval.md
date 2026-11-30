@@ -3,6 +3,7 @@ title: 用局部摘要理解分层检索
 description: 从一份很长的技术文档出发，理解摘要如何缩小候选范围，以及原文如何支撑最终回答。
 lang: zh-CN
 publishedAt: '2026-11-21'
+updatedAt: '2026-11-24'
 topics:
   - empty-topic
 paper:
