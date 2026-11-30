@@ -88,6 +88,23 @@ topics: [research]
       );
     }
 
+    for (let number = 1; number <= 8; number++) {
+      await writeFile(
+        new URL(`content/research/archive-${number}.md`, root),
+        `---
+title: Research archive note ${number}
+description: An older research note.
+lang: en
+archiveDate: '2026-10-01'
+publishedAt: '2026-12-01'
+sources:
+  - label: Example
+    url: https://example.com/research/archive-${number}
+---
+`,
+      );
+    }
+
     const require = createRequire(new URL('package.json', root));
     const astroPackage = pathToFileURL(require.resolve('astro/package.json'));
     const { bin } = JSON.parse(await readFile(astroPackage, 'utf8'));
@@ -260,6 +277,11 @@ topics: [research]
             article,
             /<h1 id="article-title">阅读 Open Source<\/h1>/,
           );
+          assert.match(
+            article,
+            /Published <time datetime="2026-11-01"[\s\S]*?<h1 id="article-title"/,
+          );
+          assert.doesNotMatch(article, /Updated <time/);
           assert.match(article, /这篇笔记用于验证独立阅读页。/);
           const imagePath = article.match(
             /<img\b(?=[^>]*\balt="Fixture diagram")[^>]*\bsrc="([^"]+)"/,
@@ -336,6 +358,10 @@ topics: [research]
             /<h1 id="article-title">Project published-note<\/h1>/,
           );
           assert.match(document, /<title>工作流如何接续 — GitHub<\/title>/);
+          assert.match(
+            document,
+            /Published <time datetime="2026-11-18"[\s\S]*?<h1 id="article-title"/,
+          );
           assert.ok(
             document.includes(`href="https://rcyw.github.io${projectPath}"`),
           );
@@ -434,9 +460,10 @@ topics: [research]
       await t.test(
         'the Blog toolbar opens AI Brief and its latest issue has a reading page',
         async () => {
-          const [brief, issue] = await Promise.all([
+          const [brief, issue, backfill] = await Promise.all([
             readPage('/desk/brief/'),
             readPage(latestBriefPath),
+            readPage(olderBriefPath),
           ]);
 
           assert.ok(blogToolbar.includes('href="/desk/brief/"'));
@@ -458,6 +485,17 @@ topics: [research]
             /This issue verifies the standalone brief reading page\./,
           );
           assert.match(issue, /data-language="mermaid"/);
+          assert.match(issue, /Coverage date <time datetime="2026-11-18"/);
+          assert.doesNotMatch(issue, /article-publication-dates/);
+          assert.match(
+            backfill,
+            /Coverage date <time datetime="2026-10-20"[\s\S]*?<h1 id="article-title"/,
+          );
+          assert.match(
+            backfill,
+            /<p class="article-dek"[\s\S]*?Published <time datetime="2026-11-19"/,
+          );
+          assert.doesNotMatch(backfill, /Updated <time/);
           for (const html of [topics, topic, article]) {
             assert.doesNotMatch(html, /href="\/desk\/brief\/2026-/);
           }
@@ -502,6 +540,14 @@ topics: [research]
             note,
             /<h1 id="article-title">用局部摘要理解分层检索<\/h1>/,
           );
+          assert.match(
+            note,
+            /Published <time datetime="2026-11-21"[\s\S]*?<h1 id="article-title"/,
+          );
+          assert.match(
+            note,
+            /<p class="article-dek"[\s\S]*?Updated <time datetime="2026-11-24"/,
+          );
           assert.ok(note.includes('href="/desk/papers/"'));
           assert.ok(
             note.includes(
@@ -513,6 +559,67 @@ topics: [research]
           assert.match(note, /<span\b[^>]*>Empty Topic<\/span>/);
           assert.ok(!note.includes('href="/desk/blog/topics/empty-topic/"'));
           assert.match(note, /data-language="mermaid"/);
+        },
+      );
+
+      await t.test(
+        'Research lists entries by archive date and opens a standalone note',
+        async () => {
+          const researchPath = '/desk/research/';
+          const notePath = researchPath + 'approval-notes/';
+          const [library, older, note, revised] = await Promise.all([
+            readPage(researchPath),
+            readPage(researchPath + 'page/2/'),
+            readPage(notePath),
+            readPage(researchPath + 'review-notes/'),
+          ]);
+          assert.match(home, /data-icon-id="research" aria-label="Research"/);
+          assert.ok(home.includes(`href="${researchPath}"`));
+          assert.match(library, /class="p9-window-title">Research<\/span>/);
+          const previews = [
+            ...library.matchAll(
+              /<a class="post-preview" href="([^"]+)" data-astro-reload>/g,
+            ),
+          ].map(([, href]) => href);
+          assert.equal(previews.length, 10);
+          assert.deepEqual(previews.slice(0, 3), [
+            notePath,
+            researchPath + 'review-notes/',
+            researchPath + 'older-event/',
+          ]);
+          assert.ok(
+            library.includes(`href="${researchPath}page/2/" rel="next"`),
+          );
+          assert.ok(older.includes(`href="${researchPath}" rel="prev"`));
+          assert.ok(
+            older.includes(
+              `href="${researchPath}archive-8/" data-astro-reload`,
+            ),
+          );
+          assert.ok(!older.includes(`href="${notePath}"`));
+          assert.match(
+            library,
+            /<time datetime="2026-11-21">2026-11-21<\/time>/,
+          );
+          assert.match(note, /<html\b[^>]*\blang="zh-CN"/);
+          assert.match(note, /class="article-type">Research Note<\/span>/);
+          assert.ok(note.includes(`href="https://rcyw.github.io${notePath}"`));
+          assert.ok(note.includes(`href="${researchPath}"`));
+          assert.match(
+            note,
+            /Archive date <time datetime="2026-11-24"[\s\S]*?<h1 id="article-title"/,
+          );
+          assert.match(
+            note,
+            /<p class="article-dek"[\s\S]*?Source date <time datetime="2026-11-23"/,
+          );
+          assert.match(note, /Published <time datetime="2026-11-30"/);
+          assert.match(revised, /Archive date <time datetime="2026-11-24"/);
+          assert.match(revised, /Updated <time datetime="2026-11-24"/);
+          assert.doesNotMatch(revised, /Source date <time/);
+          assert.ok(
+            note.includes('href="https://example.com/approval-launch"'),
+          );
         },
       );
 
@@ -531,6 +638,14 @@ topics: [research]
           assert.doesNotMatch(home, /判断练习/);
           assert.match(document, /<html\b[^>]*\blang="zh-CN"/);
           assert.match(document, /<h1 id="article-title">判断练习<\/h1>/);
+          assert.match(
+            document,
+            /Published <time datetime="2026-11-24"[\s\S]*?<h1 id="article-title"/,
+          );
+          assert.doesNotMatch(
+            document,
+            /class="article-meta article-publication-dates"/,
+          );
           assert.ok(document.includes('href="/desk/prompts/"'));
           const template = document.match(
             /<pre\b[^>]*data-language="text"[^>]*>[\s\S]*?<\/pre>/,

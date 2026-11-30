@@ -43,7 +43,8 @@ function contentRoute(file) {
   if (
     collection === 'papers' ||
     collection === 'prompts' ||
-    collection === 'github'
+    collection === 'github' ||
+    collection === 'research'
   )
     return `${collection}/${libraryId(entry, collection)}`;
   if (collection === 'blog') return `blog/${postId(entry)}`;

@@ -30,7 +30,8 @@
   --blog-cascade: 22px;
 }
 
-.p9-desktop[data-viewport-ready='false'] .p9-window[data-app-id='papers'] {
+.p9-desktop[data-viewport-ready='false']
+  .p9-window:is([data-app-id='papers'], [data-app-id='research']) {
   --blog-limit-width: 912px;
   --blog-x-shift: -6px;
   --blog-cascade: 44px;

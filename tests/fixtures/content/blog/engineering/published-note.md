@@ -4,6 +4,7 @@ description: 验证 Markdown 文章和专题的链接。
 kind: note
 lang: zh-CN
 publishedAt: '2026-11-01'
+updatedAt: '2026-11-01'
 topics:
   - research
 ---

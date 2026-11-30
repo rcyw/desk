@@ -36,17 +36,21 @@ export function postId(entry: string): string {
 
 export function libraryId(
   entry: string,
-  collection: 'papers' | 'prompts' | 'github',
+  collection: 'papers' | 'prompts' | 'github' | 'research',
 ): string {
   const id = entry.slice(0, -3);
   if (collection === 'github' && id === 'topics') {
     throw new Error('GitHub reserves the slug "topics" for its topic index.');
+  }
+  if (collection === 'research' && id === 'page') {
+    throw new Error('Research reserves the slug "page" for pagination.');
   }
   if (!entry.endsWith('.md') || !slugPattern.test(id) || id === 'index') {
     const label = {
       papers: 'paper note',
       prompts: 'prompt collection',
       github: 'GitHub project reference',
+      research: 'research note',
     }[collection];
     throw new Error(
       `Expected a ${label} at <slug>.md with a lowercase, hyphenated name. Found ${entry}`,

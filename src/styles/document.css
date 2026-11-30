@@ -139,6 +139,33 @@ html[data-surface='document'] {
   line-height: 1.6;
 }
 
+.article-primary-date time {
+  color: var(--reading-ink);
+  font-weight: 600;
+}
+
+.prompt-date-label {
+  display: inline-block;
+  margin-inline-end: 3px;
+  padding: 1px 5px;
+  border: 1px solid
+    color-mix(in srgb, var(--reading-link) 28%, var(--reading-edge));
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--reading-link) 7%, var(--reading-panel));
+  color: var(--reading-link);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.article-publication-dates {
+  column-gap: 16px;
+  margin: 10px 0 0;
+}
+
+:is(.article-primary-date, .article-publication-dates) time {
+  white-space: nowrap;
+}
+
 .reading-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -348,6 +375,27 @@ html[data-surface='document'] {
   display: block;
   max-width: 100%;
   height: auto;
+}
+
+.article-prose .source-figure {
+  margin: 1.25em 0;
+}
+
+.source-figure > a {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.source-figure img {
+  border: 1px solid var(--reading-edge);
+}
+
+.source-figure figcaption {
+  margin-top: 0.5em;
+  color: var(--reading-muted);
+  font-size: 0.85em;
+  line-height: 1.55;
 }
 
 .article-sources {

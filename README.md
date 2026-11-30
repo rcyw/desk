@@ -2,7 +2,7 @@
 
 [简体中文](README.zh-CN.md)
 
-Desk is a Platinum9-style web desktop built with Astro. It opens **Blog** for personal articles and their topics. **GitHub** opens a separate library of repository references for developers and agents designing products or implementing features. **AI Brief** organizes daily issues by coverage date, and **Papers** collects paper reading notes with links to the original versions. **Prompts** provides reusable instructions for working with agents.
+Desk is a Platinum9-style web desktop built with Astro. It opens **Blog** for personal articles and their topics. **GitHub** opens a separate library of repository references for developers and agents designing products or implementing features. **AI Brief** organizes daily issues by coverage date, and **Research** investigates questions prompted by individual links. **Papers** collects paper reading notes with links to the original versions. **Prompts** provides reusable instructions for working with agents.
 
 [Open Desk](https://rcyw.github.io/desk/)
 
@@ -28,6 +28,7 @@ Use the content workflow to choose a writing guide, manage topics, and prepare e
 | Blog articles | `content/blog/<slug>.md` or `content/blog/<category>/<slug>.md` | `/desk/blog/<slug>/` |
 | GitHub project references | `content/github/<slug>.md` | `/desk/github/<slug>/` |
 | AI Brief daily issues | `content/briefs/YYYY/MM/YYYY-MM-DD.md` | `/desk/brief/YYYY-MM-DD/` |
+| Research notes | `content/research/<slug>.md` | `/desk/research/<slug>/` |
 | Paper notes | `content/papers/<slug>.md` | `/desk/papers/<slug>/` |
 | Prompt collections | `content/prompts/<slug>.md` | `/desk/prompts/<slug>/` |
 
