@@ -4,7 +4,7 @@
 
 Desk 是用 Astro 构建的 Platinum9 风格网页桌面，默认打开 **Blog** 阅读个人文章和专题。**GitHub** 有独立的项目参考库，供开发者和 Agent 设计产品、实现功能时查阅。**AI Brief** 按覆盖日期归档日报，**Research** 从单条链接出发追查具体问题。**Papers** 收录带有原文版本链接的论文读解。**Prompts** 提供与 Agent 协作时可复用的模板。
 
-[打开 Desk](https://rcyw.github.io/desk/)
+[打开 Desk](https://me.rcyw.fun/desk/)
 
 可从浏览器菜单安装 Desk。iPhone 或 iPad 在 Safari 的分享菜单中选择「添加到主屏幕」，并开启「作为 Web App 打开」。
 
