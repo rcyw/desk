@@ -160,7 +160,7 @@ sources:
           assert.ok(launch.includes(`href="${articlePath}"`));
           assert.ok(
             launch.includes(
-              'rel="canonical" href="https://rcyw.github.io/desk/blog/"',
+              'rel="canonical" href="https://me.rcyw.fun/desk/blog/"',
             ),
           );
           assert.ok(launch.includes('href="/desk/blog/page/2/" rel="next"'));
@@ -174,7 +174,7 @@ sources:
             assert.ok(second.includes(`href="${base}" rel="prev"`));
             assert.ok(
               second.includes(
-                `rel="canonical" href="https://rcyw.github.io${next}"`,
+                `rel="canonical" href="https://me.rcyw.fun${next}"`,
               ),
             );
           }
@@ -363,7 +363,7 @@ sources:
             /Published <time datetime="2026-11-18"[\s\S]*?<h1 id="article-title"/,
           );
           assert.ok(
-            document.includes(`href="https://rcyw.github.io${projectPath}"`),
+            document.includes(`href="https://me.rcyw.fun${projectPath}"`),
           );
           assert.ok(document.includes('href="/desk/github/"'));
           assert.doesNotMatch(document, /href="\/desk\/blog\/topics\//);
@@ -535,7 +535,7 @@ sources:
           assert.doesNotMatch(topic, /用局部摘要理解分层检索/);
 
           assert.match(note, /<html\b[^>]*\blang="zh-CN"/);
-          assert.ok(note.includes(`href="https://rcyw.github.io${paperPath}"`));
+          assert.ok(note.includes(`href="https://me.rcyw.fun${paperPath}"`));
           assert.match(
             note,
             /<h1 id="article-title">用局部摘要理解分层检索<\/h1>/,
@@ -603,7 +603,7 @@ sources:
           );
           assert.match(note, /<html\b[^>]*\blang="zh-CN"/);
           assert.match(note, /class="article-type">Research Note<\/span>/);
-          assert.ok(note.includes(`href="https://rcyw.github.io${notePath}"`));
+          assert.ok(note.includes(`href="https://me.rcyw.fun${notePath}"`));
           assert.ok(note.includes(`href="${researchPath}"`));
           assert.match(
             note,

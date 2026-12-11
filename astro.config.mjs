@@ -22,7 +22,7 @@ const notoFontDisplay = {
 };
 
 export default defineConfig({
-  site: 'https://rcyw.github.io',
+  site: 'https://me.rcyw.fun',
   base: '/desk',
   output: 'static',
   trailingSlash: 'always',

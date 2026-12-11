@@ -4,7 +4,7 @@
 
 Desk is a Platinum9-style web desktop built with Astro. It opens **Blog** for personal articles and their topics. **GitHub** opens a separate library of repository references for developers and agents designing products or implementing features. **AI Brief** organizes daily issues by coverage date, and **Research** investigates questions prompted by individual links. **Papers** collects paper reading notes with links to the original versions. **Prompts** provides reusable instructions for working with agents.
 
-[Open Desk](https://rcyw.github.io/desk/)
+[Open Desk](https://me.rcyw.fun/desk/)
 
 Install Desk from your browser’s menu. On iPhone or iPad, use Safari’s **Add to Home Screen** and enable **Open as Web App**.
 
