@@ -229,6 +229,53 @@ test('Blog searches across pages, restores the list and keeps direct article lin
   );
 });
 
+test('returning before article scripts load restores the search and both scroll positions', async (t) => {
+  const { page } = await openDesk(
+    t,
+    { viewport: { width: 390, height: 560 } },
+    'blog/page/2/',
+  );
+  const list = page.url();
+  const content = page.locator('.blog-content');
+  const top = () => content.evaluate((el) => el.scrollTop);
+  const last = page.locator('.blog-post-title').last();
+  await page.evaluate(() => document.fonts.ready);
+  await last.scrollIntoViewIfNeeded();
+  const beforeSearch = await top();
+  assert.ok(beforeSearch > 0);
+  await page.getByRole('button', { name: 'Search posts' }).click();
+  const search = page.getByRole('searchbox');
+  await search.fill('Linux');
+  await page.locator('.blog-post-title mark').first().waitFor();
+  await last.scrollIntoViewIfNeeded();
+  const inResults = await top();
+  assert.ok(inResults > 0);
+
+  const article = await last.evaluate((link) => link.href);
+  const gate = Promise.withResolvers();
+  await page.route('**/_astro/*.js', async (route) => {
+    if (route.request().frame().url() === article) await gate.promise;
+    await route.continue();
+  });
+  try {
+    await last.click({ noWaitAfter: true });
+    const back = page.locator('.document-navigation [data-back-to-list]');
+    await back.waitFor();
+    assert.notEqual(await page.evaluate(() => document.readyState), 'complete');
+    await back.click();
+    assert.equal(page.url(), list);
+  } finally {
+    gate.resolve();
+  }
+
+  await page.locator('.blog-post-title mark').first().waitFor();
+  assert.equal(await search.inputValue(), 'Linux');
+  assert.equal(await top(), inResults);
+  await search.press('Escape');
+  await page.locator('.blog-pagination').waitFor();
+  assert.equal(await top(), beforeSearch);
+});
+
 test('Blog restores keyboard focus to the article after reading', async (t) => {
   const { page } = await openDesk(t, {
     viewport: { width: 1280, height: 480 },
