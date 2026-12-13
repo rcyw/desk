@@ -1,0 +1,188 @@
+import { useLayoutEffect, useRef, useState } from 'react';
+import type { MouseEvent } from 'react';
+import { deskAppIds, deskApps, type DeskApp } from '../lib/desk-apps';
+import { leaveList, resumeList } from '../lib/reading-position';
+import {
+  BlogPosts,
+  BlogSearch,
+  matchingPosts,
+  type Listing,
+} from './BlogPosts';
+
+export interface DeskPage {
+  app: DeskApp;
+  path: string;
+  height: number;
+  mainId: string;
+  html: string;
+  views: string;
+  footer: string;
+  listing?: Listing;
+}
+
+interface Props {
+  page: DeskPage;
+  active: boolean;
+  shaded: boolean;
+  onLaunch: (app: DeskApp, path: string) => void;
+}
+
+export function DeskView({ page, active, shaded, onLaunch }: Props) {
+  const { listing, app, mainId } = page;
+  const { label } = deskApps[app];
+  const content = useRef<HTMLDivElement>(null);
+  const position = useRef(0);
+  const beforeSearch = useRef(0);
+  const [query, setQuery] = useState('');
+  const needle = query.trim().toLowerCase();
+  const posts = listing && matchingPosts(listing, needle);
+
+  useLayoutEffect(() => {
+    const saved = resumeList(page.path);
+    if (!saved) return;
+    position.current = saved.top;
+    if (listing) {
+      beforeSearch.current = saved.beforeSearch ?? 0;
+      setQuery(saved.query);
+    }
+    if (saved.keyboard) {
+      // Wait for the original search results before returning keyboard focus.
+      const frame = requestAnimationFrame(() => {
+        if (document.activeElement !== document.body) return;
+        const links = content.current!.querySelectorAll<HTMLAnchorElement>(
+          'a[data-astro-reload]',
+        );
+        [...links]
+          .find((link) => link.pathname === saved.article)
+          ?.focus({ preventScroll: true });
+      });
+      return () => cancelAnimationFrame(frame);
+    }
+  }, [page.path, listing]);
+
+  useLayoutEffect(() => {
+    const main = content.current!;
+    const remember = () => {
+      if (main.clientHeight) position.current = main.scrollTop;
+    };
+    const restore = () => {
+      if (main.clientHeight) main.scrollTop = position.current;
+    };
+    // Raising a window or moving the persisted island can reset nested scroll containers.
+    restore();
+    main.addEventListener('scroll', remember);
+    document.addEventListener('astro:before-swap', remember);
+    document.addEventListener('astro:after-swap', restore);
+    return () => {
+      main.removeEventListener('scroll', remember);
+      document.removeEventListener('astro:before-swap', remember);
+      document.removeEventListener('astro:after-swap', restore);
+    };
+  }, [active, shaded, query]);
+
+  function handleLink(event: MouseEvent) {
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      !(event.target instanceof Element)
+    )
+      return;
+    const link = event.target.closest<HTMLAnchorElement>('a[href]');
+    if (!link || link.origin !== location.origin) return;
+    if (link.hasAttribute('data-astro-reload')) {
+      leaveList({
+        path: page.path,
+        article: link.pathname,
+        top: content.current!.scrollTop,
+        query,
+        beforeSearch: needle ? beforeSearch.current : undefined,
+        keyboard: event.detail === 0,
+      });
+    } else if (link.dataset.deskApp) {
+      if (link.href === location.href) event.preventDefault();
+      onLaunch(link.dataset.deskApp as DeskApp, link.pathname);
+    }
+  }
+
+  return (
+    <div
+      className="blog-window"
+      onClick={handleLink}
+      data-searching={needle ? true : undefined}
+    >
+      <nav className="blog-toolbar" aria-label={label + ' navigation'}>
+        <div
+          className="blog-slot"
+          dangerouslySetInnerHTML={{ __html: page.views }}
+        />
+        {listing && (
+          <BlogSearch
+            total={listing.posts.length}
+            query={query}
+            onQuery={(value) => {
+              if (!needle) beforeSearch.current = content.current!.scrollTop;
+              position.current = value.trim() ? 0 : beforeSearch.current;
+              setQuery(value);
+            }}
+          />
+        )}
+        <div className="blog-toolbar-actions">
+          {deskAppIds
+            .filter((id) => id !== app)
+            .map((id) => (
+              <a
+                key={id}
+                className={
+                  id === 'blog'
+                    ? 'blog-toolbar-link'
+                    : 'blog-toolbar-link blog-mobile-app'
+                }
+                href={deskApps[id].entryPath}
+                data-desk-app={id}
+              >
+                {deskApps[id].label}
+              </a>
+            ))}
+        </div>
+      </nav>
+      <div
+        ref={content}
+        className="blog-content"
+        role="main"
+        aria-label={label}
+        id={mainId}
+        tabIndex={-1}
+      >
+        {listing && posts ? (
+          <div className="blog-page">
+            <BlogPosts posts={posts} topics={listing.topics} needle={needle} />
+          </div>
+        ) : (
+          <div
+            className="blog-page"
+            dangerouslySetInnerHTML={{ __html: page.html }}
+          />
+        )}
+      </div>
+      <footer className="reading-footer blog-footer">
+        {listing && (
+          <output className="blog-result-count" aria-live="polite">
+            {needle && posts
+              ? `${posts.length} ${posts.length === 1 ? 'match' : 'matches'}`
+              : ''}
+          </output>
+        )}
+        {/* Reading controls may already have upgraded this server-rendered markup. */}
+        <div
+          className="blog-slot"
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: page.footer }}
+        />
+      </footer>
+    </div>
+  );
+}

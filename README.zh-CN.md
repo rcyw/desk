@@ -6,6 +6,8 @@ Desk 是用 Astro 构建的 Platinum9 风格网页桌面，默认打开 **Blog**
 
 [打开 Desk](https://me.rcyw.fun/desk/)
 
+点按 **Blog** 工具栏中的放大镜，即可跨页搜索文章标题，离线也能使用。读完文章后，点按返回链接可回到原来的列表位置。手机上点按 **Contents** 可跳转到指定章节。
+
 可从浏览器菜单安装 Desk。iPhone 或 iPad 在 Safari 的分享菜单中选择「添加到主屏幕」，并开启「作为 Web App 打开」。
 
 ## 写作

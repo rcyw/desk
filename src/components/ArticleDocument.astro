@@ -88,6 +88,16 @@ const secondaryUpdatedAt =
           )}{' '}
           <time datetime={primaryDate}>{primaryDate}</time>
         </span>
+        {entry.collection === 'posts' && topics[0] && (
+          <a
+            class="document-folder"
+            href={topicHref(topics[0])}
+            lang={topics[0].data.lang}
+          >
+            <PixelIcon name="folder" size={16} />
+            {topics[0].data.title}
+          </a>
+        )}
       </div>
       <h1 id="article-title">{title}</h1>
       <p class="article-dek">{description}</p>
@@ -131,11 +141,14 @@ const secondaryUpdatedAt =
 
     <div class:list={['reading-layout', { 'has-outline': outline.length > 0 }]}>
       {outline.length > 0 && (
-        <details
-          class="document-outline"
-          open={entry.collection === 'posts' || isProject}
-        >
-          <summary lang="en">Contents</summary>
+        <details class="document-outline">
+          <summary lang="en">
+            Contents
+            <span class="outline-count">
+              {outline.length} {outline.length === 1 ? 'section' : 'sections'}
+            </span>
+            <span class="outline-current" lang={lang} aria-hidden="true"></span>
+          </summary>
           <nav aria-label="Contents" lang="en">
             <ul role="list" lang={lang}>
               {outline.map(({ slug, text, depth }) => (

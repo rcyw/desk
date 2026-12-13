@@ -4,7 +4,7 @@ import { sitePath } from './site-path';
 import { getCollection } from 'astro:content';
 import type { CollectionEntry } from 'astro:content';
 import { postId } from './content-paths';
-import { groupTopics } from './topics';
+import { groupTopics, topicHref } from './topics';
 
 export type BlogPost = CollectionEntry<'posts'>;
 
@@ -38,8 +38,26 @@ export async function readBlog() {
 
 export async function readBlogPages() {
   const { posts, topics } = await readBlog();
+  // Ship only the fields displayed in search results, never the article bodies.
+  const catalog = {
+    posts: posts.map(({ id, data }) => ({
+      href: postHref(id),
+      title: data.title,
+      lang: data.lang,
+      date: data.publishedAt,
+      topics: data.topics.map(({ id }) => id),
+    })),
+    topics: topics.map(({ topic }) => ({
+      id: topic.id,
+      href: topicHref(topic),
+      title: topic.data.title,
+      lang: topic.data.lang,
+    })),
+  };
   return {
-    pages: paginateEntries(posts, deskApps.blog.entryPath),
-    topics: topics.map(({ topic }) => topic),
+    pages: paginateEntries(catalog.posts, deskApps.blog.entryPath),
+    catalog,
   };
 }
+
+export type BlogCatalog = Awaited<ReturnType<typeof readBlogPages>>['catalog'];

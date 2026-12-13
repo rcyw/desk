@@ -1,40 +1,22 @@
 ---
-import type { CollectionEntry } from 'astro:content';
-import TopicLinks from './TopicLinks.astro';
 import SiteLayout from '../layouts/SiteLayout.astro';
-import { postHref, type BlogPost } from '../lib/blog';
+import type { BlogCatalog } from '../lib/blog';
 import type { EntryPage } from '../lib/pagination';
 
 interface Props {
-  page: EntryPage<BlogPost>;
-  topics: CollectionEntry<'blogTopics'>[];
+  page: EntryPage<unknown>;
+  catalog: BlogCatalog;
 }
 
-const { page, topics } = Astro.props;
+const { page, catalog } = Astro.props;
 ---
 
 <SiteLayout
   title={page.current > 1 ? `Blog · Page ${page.current}` : 'Blog'}
   pagination={page}
->
-  <h1 class="visually-hidden">Posts</h1>
-  {page.entries.length ? (
-    <ol class="post-list" role="list">
-      {page.entries.map(({ id, data }) => (
-        <li class="blog-post-row">
-          <h2 class="post-preview-title" lang={data.lang}>
-            <a class="blog-post-title" href={postHref(id)} data-astro-reload>
-              {data.title}
-            </a>
-          </h2>
-          <div class="blog-post-meta">
-            <TopicLinks topics={topics} references={data.topics} />
-            <time datetime={data.publishedAt}>{data.publishedAt}</time>
-          </div>
-        </li>
-      ))}
-    </ol>
-  ) : (
-    <p>No posts yet.</p>
-  )}
-</SiteLayout>
+  listing={{
+    ...catalog,
+    offset: (page.current - 1) * page.maxRows,
+    size: page.maxRows,
+  }}
+/>

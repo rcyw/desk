@@ -61,21 +61,23 @@ export function useDesktopController(
   const [layout, setLayout] = useState<DesktopLayout>(() =>
     initialState(props, viewport),
   );
-  const layoutBeforeMeasurement = useRef<DesktopLayout | null>(layout);
+  // Apply the first measurement in the same render as the new viewport.
+  // A temporary taller frame can clamp a list's restored scroll position.
+  const [startingLayout, setStartingLayout] = useState<DesktopLayout | null>(
+    layout,
+  );
+  if (startingLayout && viewport !== initialViewport) {
+    setStartingLayout(null);
+    if (
+      layout === startingLayout &&
+      !props.initialLayout &&
+      props.apps.some((app) => app.defaultBounds)
+    ) {
+      setLayout(initialState(props, viewport));
+    }
+  }
   const propsRef = useRef(props);
   propsRef.current = props;
-  useEffect(() => {
-    if (viewport === initialViewport || !layoutBeforeMeasurement.current)
-      return;
-    const startingLayout = layoutBeforeMeasurement.current;
-    layoutBeforeMeasurement.current = null;
-    const config = propsRef.current;
-    if (config.initialLayout || !config.apps.some((app) => app.defaultBounds))
-      return;
-    setLayout((current) =>
-      current === startingLayout ? initialState(config, viewport) : current,
-    );
-  }, [viewport]);
   const [overview, setOverview] = useState(false);
   const [menu, setMenu] = useState<MenuRequest | null>(null);
   const menuCounter = useRef(0);
