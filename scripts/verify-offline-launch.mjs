@@ -160,16 +160,21 @@ test('the open GitHub window keeps its project columns when switching to Blog', 
   await columns();
 });
 
-async function openDesk(t, options, path = '') {
+async function previewPage(t, engine, options) {
   const server = await preview({
     logLevel: 'silent',
     server: { host: '127.0.0.1', port: 0 },
   });
   t.after(() => server.stop());
-  const browser = await chromium.launch();
+  const browser = await engine.launch();
   t.after(() => browser.close());
   const page = await browser.newPage({ ...options, serviceWorkers: 'block' });
   const root = `http://127.0.0.1:${server.port}/desk/`;
+  return { page, root };
+}
+
+async function openDesk(t, options, path = '') {
+  const { page, root } = await previewPage(t, chromium, options);
   await page.goto(root + path);
   await page.locator('.p9-desktop[data-viewport-ready="true"]').waitFor();
   return { page, root };
@@ -330,6 +335,79 @@ test('returning from a paper restores the bottom of a short window', async (t) =
   assert.equal(await list.evaluate((el) => el.scrollTop), top);
 });
 
+async function checkMobileJump(page, link) {
+  const outline = page.locator('.document-outline');
+  const hash = await link.evaluate((a) => a.hash);
+  await page.waitForURL((url) => url.hash === hash);
+  await page.waitForFunction(
+    () =>
+      document.querySelector('.document-outline [aria-current="location"]')
+        ?.hash === document.location.hash,
+  );
+  assert.equal(await outline.getAttribute('open'), null);
+  const heading = await page.locator(':target').boundingBox();
+  const bar = await outline.boundingBox();
+  assert.ok(
+    heading.y >= bar.y + bar.height && heading.y < page.viewportSize().height,
+  );
+}
+
+test('iPhone Contents taps position the heading even without native link navigation', async (t) => {
+  const { page, root } = await previewPage(t, webkit, devices['iPhone 13']);
+  const article = root + 'blog/virtiofs-shared-directories/';
+  await page.goto(article);
+  await page.evaluate(() => document.fonts.ready);
+  const outline = page.locator('.document-outline');
+  const link = outline.locator('a').nth(4);
+
+  const jump = async () => {
+    await outline.locator('summary').tap();
+    // Suppress only the browser's default action after the outline handles the tap.
+    await page.evaluate(() =>
+      document.addEventListener('click', (event) => event.preventDefault(), {
+        once: true,
+      }),
+    );
+    await link.tap();
+    await checkMobileJump(page, link);
+  };
+
+  await jump();
+  // Move away without changing the hash, then select the same heading again.
+  await page.evaluate(() => {
+    document.scrollingElement.scrollTop = 0;
+  });
+  await outline.locator('[aria-current]').waitFor({ state: 'detached' });
+  await jump();
+  await page.goBack();
+  assert.equal(page.url(), article);
+});
+
+test('loading article scripts keeps an already opened mobile outline usable', async (t) => {
+  const { page, root } = await previewPage(t, chromium, devices['Pixel 7']);
+  const gate = Promise.withResolvers();
+  await page.route('**/_astro/*.js', async (route) => {
+    await gate.promise;
+    await route.continue();
+  });
+  const outline = page.locator('.document-outline');
+  try {
+    await page.goto(root + 'blog/virtiofs-shared-directories/', {
+      waitUntil: 'commit',
+    });
+    await outline.locator('summary').tap();
+    await outline.locator('nav').waitFor();
+    assert.notEqual(await page.evaluate(() => document.readyState), 'complete');
+  } finally {
+    gate.resolve();
+  }
+  await page.waitForLoadState('load');
+  assert.ok(await outline.locator('nav').isVisible());
+  const link = outline.locator('a').nth(4);
+  await link.tap();
+  await checkMobileJump(page, link);
+});
+
 test('the outline keeps the target visible and follows the reader on rotation', async (t) => {
   const { page, root } = await openDesk(t, devices['Pixel 7']);
   await page.goto(root + 'blog/virtiofs-shared-directories/');
@@ -339,18 +417,8 @@ test('the outline keeps the target visible and follows the reader on rotation', 
   assert.ok(body.y < page.viewportSize().height);
   await outline.locator('summary').click();
   const link = outline.locator('a').nth(4);
-  const hash = await link.evaluate((a) => a.hash);
   await link.click();
-  await page.waitForURL((url) => url.hash === hash);
-  await outline
-    .locator('[aria-current="location"]')
-    .waitFor({ state: 'attached' });
-  assert.equal(await outline.getAttribute('open'), null);
-  const heading = await page.locator(':target').boundingBox();
-  const bar = await outline.boundingBox();
-  assert.ok(
-    heading.y >= bar.y + bar.height && heading.y < page.viewportSize().height,
-  );
+  await checkMobileJump(page, link);
   await page.setViewportSize({ width: 1024, height: 768 });
   await outline.locator('nav').waitFor();
   await page.waitForFunction(() => {
