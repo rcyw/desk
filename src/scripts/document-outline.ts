@@ -14,6 +14,7 @@ function followOutline(outline: HTMLDetailsElement) {
   let width = window.innerWidth;
   let section = -1;
   let progress = 0;
+  let pendingSection = -1;
 
   const topOf = (index: number) =>
     sections[index]?.heading.getBoundingClientRect().top ??
@@ -32,8 +33,12 @@ function followOutline(outline: HTMLDetailsElement) {
     frame = 0;
     const root = document.documentElement;
     const inset = parseFloat(getComputedStyle(root).scrollPaddingTop) || 0;
-    // Keep the same passage in view as wrapping changes on rotation.
-    if (width !== window.innerWidth && section >= 0) {
+    if (pendingSection >= 0) {
+      // Once the menu has closed, honor the tap even if the hash didn't scroll.
+      window.scrollBy(0, topOf(pendingSection) - inset);
+      pendingSection = -1;
+    } else if (width !== window.innerWidth && section >= 0) {
+      // Keep the same passage in view as wrapping changes on rotation.
       const top = topOf(section);
       window.scrollBy(0, top + progress * (topOf(section + 1) - top) - inset);
     }
@@ -79,13 +84,14 @@ function followOutline(outline: HTMLDetailsElement) {
     if (!frame) frame = requestAnimationFrame(update);
   }
 
-  function layout() {
-    outline.open = !narrow.matches;
+  function setOpen(open: boolean) {
+    outline.open = open;
     schedule();
   }
 
-  layout();
-  narrow.addEventListener('change', layout);
+  // A reader can open the native details while the script is downloading.
+  setOpen(!narrow.matches || (outline.open && !location.hash));
+  narrow.addEventListener('change', () => setOpen(!narrow.matches));
   window.addEventListener('scroll', schedule, { passive: true });
   window.addEventListener('hashchange', schedule);
   window.addEventListener('resize', schedule);
@@ -101,15 +107,25 @@ function followOutline(outline: HTMLDetailsElement) {
   });
   nav.addEventListener('click', (event) => {
     if (
-      narrow.matches &&
-      event.target instanceof Element &&
-      event.target.closest('a') &&
-      !event.metaKey &&
-      !event.ctrlKey &&
-      !event.shiftKey &&
-      !event.altKey
+      !narrow.matches ||
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey ||
+      !(event.target instanceof Element)
     )
-      outline.open = false;
+      return;
+    const link = event.target.closest('a');
+    if (!link) return;
+    const index = sections.findIndex((section) => section.link === link);
+    if (index < 0) return;
+
+    event.preventDefault();
+    pendingSection = index;
+    if (location.hash !== link.hash) location.hash = link.hash;
+    setOpen(false);
   });
   outline.addEventListener('focusout', (event) => {
     if (
