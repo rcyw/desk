@@ -1,5 +1,3 @@
-import { sitePath } from './site-path';
-
 interface Position {
   path: string;
   article: string;
@@ -9,14 +7,14 @@ interface Position {
   keyboard: boolean;
 }
 
-const key = 'desk:reading-position';
+export const readingPositionKey = 'desk:reading-position';
 
 // A window can be raised while the URL still belongs to another app.
 type Visit = Position & { source: string };
 
 function remember(position: Visit) {
   try {
-    sessionStorage.setItem(key, JSON.stringify(position));
+    sessionStorage.setItem(readingPositionKey, JSON.stringify(position));
   } catch {
     // History still works when storage is disabled.
   }
@@ -24,7 +22,10 @@ function remember(position: Visit) {
 
 function pending(): Visit | undefined {
   try {
-    return JSON.parse(sessionStorage.getItem(key) ?? 'null') ?? undefined;
+    return (
+      JSON.parse(sessionStorage.getItem(readingPositionKey) ?? 'null') ??
+      undefined
+    );
   } catch {
     return undefined;
   }
@@ -51,30 +52,4 @@ export function resumeList(path: string): Position | undefined {
   )
     return;
   return previous;
-}
-
-export function setReturnLink(link: HTMLAnchorElement) {
-  const base = link.pathname;
-  const from = document.referrer && new URL(document.referrer);
-  if (!from || from.origin !== location.origin) return;
-
-  // Restore paginated and topic links even with tab storage disabled.
-  const isList = (path: string) =>
-    path === base ||
-    (base === sitePath('/blog/') && path === sitePath('/')) ||
-    ['page/', 'topics/', 'archive/'].some((part) =>
-      path.startsWith(base + part),
-    );
-  const previous = pending();
-  if (
-    previous?.article === location.pathname &&
-    previous.source === from.pathname &&
-    typeof previous.path === 'string' &&
-    isList(previous.path)
-  ) {
-    link.pathname = previous.path;
-    link.addEventListener('click', () => remember(previous));
-  } else if (isList(from.pathname)) {
-    link.pathname = from.pathname;
-  }
 }

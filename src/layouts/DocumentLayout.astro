@@ -2,6 +2,8 @@
 import { sitePath } from '../lib/site-path';
 import { topicHref, topicIndexes, type Topic } from '../lib/topics';
 import { deskApps } from '../lib/desk-apps';
+import { readingPositionKey } from '../lib/reading-position';
+import returnLinks from '../scripts/document-return.js?raw';
 import { PixelIcon } from '../platinum';
 import ReadingControls from '../components/ReadingControls.astro';
 import PageLayout from './PageLayout.astro';
@@ -32,6 +34,13 @@ const documentIcon =
   surface="document"
   documentName={documentName}
 >
+  <script
+    is:inline
+    data-key={readingPositionKey}
+    data-list={app.entryPath}
+    data-home={app === deskApps.blog ? sitePath('/') : undefined}
+    set:html={returnLinks}
+  ></script>
   <div class="document-frame" id="document-top">
     <header class="document-titlebar p9-window-titlebar">
       <PixelIcon name={documentIcon} size={16} />
@@ -109,11 +118,6 @@ const documentIcon =
 </PageLayout>
 
 <script>
-  import { setReturnLink } from '../lib/reading-position';
   import '../scripts/document-outline';
   import '../scripts/render-mermaid';
-
-  document
-    .querySelectorAll<HTMLAnchorElement>('[data-back-to-list]')
-    .forEach(setReturnLink);
 </script>
