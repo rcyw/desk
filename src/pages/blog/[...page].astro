@@ -4,12 +4,12 @@ import { readBlogPages } from '../../lib/blog';
 import { deskApps } from '../../lib/desk-apps';
 
 export async function getStaticPaths() {
-  const { pages, topics } = await readBlogPages();
+  const { pages, catalog } = await readBlogPages();
   return pages.map((page) => ({
     params: {
       page: page.path.slice(deskApps.blog.entryPath.length, -1) || undefined,
     },
-    props: { page, topics },
+    props: { page, catalog },
   }));
 }
 ---

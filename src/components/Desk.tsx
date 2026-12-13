@@ -5,12 +5,10 @@ import {
   useCallback,
   useContext,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from 'react';
-import type { MouseEvent } from 'react';
 import { deskAppIds, deskApps, siteName } from '../lib/desk-apps';
 import type { DeskApp } from '../lib/desk-apps';
 import { topicIndexes } from '../lib/topics';
@@ -22,14 +20,7 @@ import type {
   DesktopViewport,
 } from '../platinum';
 import { PaperBird } from './PaperBird';
-
-interface DeskPage {
-  app: DeskApp;
-  path: string;
-  mainId: string;
-  html: string;
-  height: number;
-}
+import { DeskView, type DeskPage } from './DeskView';
 
 type DeskPages = Partial<Record<DeskApp, DeskPage>>;
 
@@ -77,71 +68,23 @@ function windowBounds(
 }
 
 function PageWindow({
-  window: { appId, shaded },
+  window: { id, appId, shaded },
   desktop: { activeWindowId },
 }: AppWindowProps) {
   const app = appId as DeskApp;
   const { pages, currentPage, activatePage } = useContext(PagesContext)!;
   const page = pages[app];
-  const position = useRef({ path: '', top: 0 });
-
-  useLayoutEffect(() => {
-    if (!page) return;
-    const content = document.getElementById(page.mainId);
-    if (!content) return;
-    if (position.current.path !== page.path) {
-      position.current = { path: page.path, top: content.scrollTop };
-    }
-    const remember = () => {
-      if (content.clientHeight) position.current.top = content.scrollTop;
-    };
-    const restore = () => {
-      if (content.clientHeight) content.scrollTop = position.current.top;
-    };
-    // Raising a window or moving the persisted island can reset nested scroll containers.
-    restore();
-    content.addEventListener('scroll', remember);
-    document.addEventListener('astro:before-swap', remember);
-    document.addEventListener('astro:after-swap', restore);
-    return () => {
-      content.removeEventListener('scroll', remember);
-      document.removeEventListener('astro:before-swap', remember);
-      document.removeEventListener('astro:after-swap', restore);
-    };
-  }, [page, activeWindowId, shaded]);
-
-  function handleLink(event: MouseEvent) {
-    if (
-      event.defaultPrevented ||
-      event.button !== 0 ||
-      event.altKey ||
-      event.ctrlKey ||
-      event.metaKey ||
-      event.shiftKey ||
-      !(event.target instanceof Element)
-    )
-      return;
-    const link = event.target.closest<HTMLAnchorElement>('a[data-desk-app]');
-    if (
-      !link ||
-      link.dataset.deskApp !== currentPage.app ||
-      link.origin !== location.origin ||
-      link.pathname !== currentPage.path
-    )
-      return;
-
-    // The route already has this page, but its window can be behind or closed.
-    if (link.href === location.href) event.preventDefault();
-    activatePage(currentPage);
-  }
-
   return page ? (
-    // Reading controls may already have upgraded this server-rendered markup.
-    <div
-      className="blog-slot"
-      suppressHydrationWarning
-      onClick={handleLink}
-      dangerouslySetInnerHTML={{ __html: page.html }}
+    <DeskView
+      key={page.path}
+      page={page}
+      shaded={shaded}
+      active={activeWindowId === id}
+      onLaunch={(id, path) => {
+        // The route may already be loaded in a background or closed window.
+        if (id === currentPage.app && path === currentPage.path)
+          activatePage(currentPage);
+      }}
     />
   ) : null;
 }

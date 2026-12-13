@@ -4,8 +4,8 @@ import { readBlogPages } from '../lib/blog';
 
 const {
   pages: [page],
-  topics,
+  catalog,
 } = await readBlogPages();
 ---
 
-<BlogIndex page={page} topics={topics} />
+<BlogIndex page={page} catalog={catalog} />

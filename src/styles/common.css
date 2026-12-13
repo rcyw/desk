@@ -93,6 +93,9 @@
 .document-toolbar-link,
 .reading-size,
 .blog-pagination,
+.blog-search input::placeholder,
+.blog-result-count,
+.blog-empty,
 .prompt-copy-status {
   font: 400 12px/17px var(--p9-font);
   font-synthesis: none;

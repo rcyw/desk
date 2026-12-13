@@ -71,6 +71,10 @@ export function WindowFrame({
       }
     : visibleBounds(preview ?? win, viewport, app.minSize);
   const active = api.activeWindowId === win.id;
+  // Focusing the desktop through a narrow margin should leave the front
+  // window in view on phones. The other windows stay mounted behind it.
+  const front =
+    active || (api.activeWindowId === null && index === api.windows.length - 1);
   const Content = app.component;
   return (
     <section
@@ -86,7 +90,7 @@ export function WindowFrame({
         width: bounds.width,
         height: win.shaded && !overview ? 24 : bounds.height,
         zIndex: (overview ? 400 : 100) + index,
-        display: mobile && !active && !overview ? 'none' : undefined,
+        display: mobile && !front && !overview ? 'none' : undefined,
         transform: overview
           ? overviewTransform(bounds, index, api.windows.length, viewport)
           : undefined,

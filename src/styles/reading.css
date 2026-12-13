@@ -10,7 +10,7 @@
   color: var(--p9-text);
 }
 
-.reading-footer:not(:has(> :not([hidden]))) {
+.reading-footer:not(:has(.blog-pagination, .reading-controls:not([hidden]))) {
   display: none;
 }
 

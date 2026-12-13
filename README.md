@@ -6,6 +6,8 @@ Desk is a Platinum9-style web desktop built with Astro. It opens **Blog** for pe
 
 [Open Desk](https://me.rcyw.fun/desk/)
 
+Use the magnifying glass in **Blog** to search titles across all pages, even offline. Follow the back link in an article to return to your place in the list. On small screens, tap **Contents** to jump to a section.
+
 Install Desk from your browser’s menu. On iPhone or iPad, use Safari’s **Add to Home Screen** and enable **Open as Web App**.
 
 ## Local development

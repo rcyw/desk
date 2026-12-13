@@ -33,6 +33,7 @@ for (const [name, browser, options] of [
     await first.goto(root);
     await first.getByRole('main', { name: 'Blog' }).waitFor();
     assert.equal(first.url(), root);
+    const title = await first.locator('.blog-post-title').first().innerText();
     await first.waitForFunction(
       () => navigator.serviceWorker.controller !== null,
     );
@@ -82,6 +83,16 @@ for (const [name, browser, options] of [
       }),
     );
     assert.equal(reopened.url(), root);
+    await reopened.getByRole('button', { name: 'Search posts' }).click();
+    const search = reopened.getByRole('searchbox');
+    await search.fill(title);
+    await reopened.locator('.blog-post-title mark').first().waitFor();
+    assert.equal(
+      await reopened.locator('.blog-post-title').first().textContent(),
+      title,
+    );
+    await search.press('Escape');
+    assert.equal(await search.isVisible(), false);
     const missing = await reopened.goto(root + 'papers/');
     assert.equal(missing.status(), 503);
     assert.equal(await reopened.locator('h1').innerText(), 'Offline');
@@ -147,4 +158,176 @@ test('the open GitHub window keeps its project columns when switching to Blog', 
   await page.waitForURL(root + 'blog/');
   await page.locator('#main-content .blog-post-row').first().waitFor();
   await columns();
+});
+
+async function openDesk(t, options, path = '') {
+  const server = await preview({
+    logLevel: 'silent',
+    server: { host: '127.0.0.1', port: 0 },
+  });
+  t.after(() => server.stop());
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ ...options, serviceWorkers: 'block' });
+  const root = `http://127.0.0.1:${server.port}/desk/`;
+  await page.goto(root + path);
+  await page.locator('.p9-desktop[data-viewport-ready="true"]').waitFor();
+  return { page, root };
+}
+
+test('Blog searches across pages, restores the list and keeps direct article links stable', async (t) => {
+  const { page, root } = await openDesk(t, {
+    ...devices['Pixel 7'],
+    viewport: { width: 390, height: 640 },
+  });
+  const titles = page.locator('.blog-post-title');
+  const first = await titles.first().textContent();
+  const list = root + 'blog/page/2/';
+  await page.locator('a[rel="next"]').click();
+  await page.waitForURL(list);
+  await page.locator('[data-page-direction="prev"][href]').waitFor();
+  const scrollTop = () =>
+    page.locator('#main-content').evaluate((el) => el.scrollTop);
+  const last = titles.last();
+  await last.scrollIntoViewIfNeeded();
+  const top = await scrollTop();
+  assert.ok(top > 0);
+  const search = page.getByRole('searchbox');
+  assert.equal(await search.isVisible(), false);
+  await page.getByRole('button', { name: 'Search posts' }).tap();
+  assert.ok(await search.evaluate((el) => el === document.activeElement));
+  await search.fill(first.toLowerCase());
+  await titles.first().locator('mark').waitFor();
+  assert.equal(await titles.first().textContent(), first);
+  assert.equal(await page.locator('.blog-pagination').isVisible(), false);
+  await titles.first().click();
+  await page.locator('.document-navigation [data-back-to-list]').click();
+  await page.waitForURL(list);
+  await page.locator('.blog-post-title mark').first().waitFor();
+  assert.equal(await search.inputValue(), first.toLowerCase());
+  await search.fill('missing post 3bfd11');
+  await page.locator('.blog-empty').waitFor();
+  await search.press('Escape');
+  await page.locator('.blog-pagination').waitFor();
+  assert.equal(await scrollTop(), top);
+  await last.click();
+  await page.locator('.document-frame').waitFor();
+  const article = page.url();
+  await page.goBack();
+  await page.waitForURL(list);
+  await page.locator('.p9-desktop[data-viewport-ready="true"]').waitFor();
+  await page.waitForFunction(
+    () => document.querySelector('.blog-content').scrollTop > 0,
+  );
+  assert.equal(await scrollTop(), top);
+  await page.goto(article);
+  assert.equal(
+    await page
+      .locator('.document-navigation [data-back-to-list]')
+      .getAttribute('href'),
+    '/desk/blog/',
+  );
+});
+
+test('Blog restores keyboard focus to the article after reading', async (t) => {
+  const { page } = await openDesk(t, {
+    viewport: { width: 1280, height: 480 },
+  });
+  const toggle = page.getByRole('button', { name: 'Search posts' });
+  await toggle.press('Enter');
+  const search = page.getByRole('searchbox');
+  await search.press('Escape');
+  assert.ok(await toggle.evaluate((el) => el === document.activeElement));
+  const article = page.locator('.blog-post-title').last();
+  await article.press('Enter');
+  await page.locator('.document-frame').waitFor();
+  await page.goBack();
+  await page.locator('.blog-post-title:focus').waitFor();
+  assert.ok(await article.evaluate((el) => el === document.activeElement));
+});
+
+test('opening search leaves the compact toolbar and list in place', async (t) => {
+  const { page } = await openDesk(t, devices['Pixel 7']);
+  const list = page.locator('.blog-content');
+  for (const width of [320, 390, 520, 1024]) {
+    await page.setViewportSize({ width, height: 680 });
+    await page.reload();
+    await page.locator('.p9-desktop[data-viewport-ready="true"]').waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    const initial = await list.boundingBox();
+    await page.getByRole('button', { name: 'Search posts' }).tap();
+    await page.getByRole('searchbox').waitFor();
+    assert.deepEqual(await list.boundingBox(), initial);
+    await page.getByRole('button', { name: 'Close search' }).tap();
+    assert.deepEqual(await list.boundingBox(), initial);
+  }
+});
+
+test('returning from a paper restores the bottom of a short window', async (t) => {
+  const { page, root } = await openDesk(
+    t,
+    {
+      viewport: { width: 1280, height: 480 },
+    },
+    'papers/',
+  );
+  const list = page.locator('#papers-content');
+  const last = list.locator('.post-preview').last();
+  await last.scrollIntoViewIfNeeded();
+  const top = await list.evaluate((el) => el.scrollTop);
+  assert.ok(top > 0);
+  await last.click();
+  await page.locator('.document-end [data-back-to-list]').click();
+  await page.waitForURL(root + 'papers/');
+  await page.locator('.p9-desktop[data-viewport-ready="true"]').waitFor();
+  assert.equal(await list.evaluate((el) => el.scrollTop), top);
+});
+
+test('the outline keeps the target visible and follows the reader on rotation', async (t) => {
+  const { page, root } = await openDesk(t, devices['Pixel 7']);
+  await page.goto(root + 'blog/virtiofs-shared-directories/');
+  const outline = page.locator('.document-outline');
+  assert.equal(await outline.getAttribute('open'), null);
+  const body = await page.locator('.article-prose').boundingBox();
+  assert.ok(body.y < page.viewportSize().height);
+  await outline.locator('summary').click();
+  const link = outline.locator('a').nth(4);
+  const hash = await link.evaluate((a) => a.hash);
+  await link.click();
+  await page.waitForURL((url) => url.hash === hash);
+  await outline
+    .locator('[aria-current="location"]')
+    .waitFor({ state: 'attached' });
+  assert.equal(await outline.getAttribute('open'), null);
+  const heading = await page.locator(':target').boundingBox();
+  const bar = await outline.boundingBox();
+  assert.ok(
+    heading.y >= bar.y + bar.height && heading.y < page.viewportSize().height,
+  );
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await outline.locator('nav').waitFor();
+  await page.waitForFunction(() => {
+    const top = document.querySelector(':target').getBoundingClientRect().top;
+    return top >= 0 && top < 48;
+  });
+  assert.equal(await link.getAttribute('aria-current'), 'location');
+  await outline.locator('a').nth(10).click();
+  await page.waitForFunction(
+    () =>
+      document.querySelector('.document-outline [aria-current]')?.hash ===
+      document.location.hash,
+  );
+});
+
+test('tapping the mobile desktop margin keeps the front window visible', async (t) => {
+  const { page } = await openDesk(t, devices['Pixel 7']);
+  await page.getByRole('link', { name: 'Research', exact: true }).tap();
+  const front = page.locator('[data-app-id="research"]');
+  await front.waitFor();
+  const { y } = await front.boundingBox();
+  await page.touchscreen.tap(12, y - 3);
+  assert.equal(await front.isVisible(), true);
+  assert.equal(await page.locator('.p9-window:visible').count(), 1);
+  await page.getByRole('button', { name: 'Close Research' }).tap();
+  await page.locator('[data-app-id="blog"]').waitFor();
 });

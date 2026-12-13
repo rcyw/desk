@@ -91,7 +91,11 @@ const monthSteps = [
       <ul class="post-list">
         {issues.map((issue) => (
           <li>
-            <a class="post-preview" href={briefHref(issue.id)}>
+            <a
+              class="post-preview"
+              href={briefHref(issue.id)}
+              data-astro-reload
+            >
               <h2 class="post-preview-title" lang={issue.data.lang}>
                 {issue.data.title}
               </h2>

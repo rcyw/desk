@@ -32,7 +32,7 @@ const documentIcon =
   surface="document"
   documentName={documentName}
 >
-  <div class="document-frame">
+  <div class="document-frame" id="document-top">
     <header class="document-titlebar p9-window-titlebar">
       <PixelIcon name={documentIcon} size={16} />
       <div class="p9-title-stripes" aria-hidden="true">
@@ -59,7 +59,11 @@ const documentIcon =
           aria-label="Reading navigation"
           lang="en"
         >
-          <a class="p9-button surface-button" href={app.entryPath}>
+          <a
+            class="p9-button surface-button"
+            href={app.entryPath}
+            data-back-to-list
+          >
             <span aria-hidden="true">←</span> {app.label}
           </a>
           {library === 'github' && (
@@ -91,11 +95,25 @@ const documentIcon =
 
       <main id="main-content" class="document-main" tabindex="-1">
         <slot />
+        <nav class="document-end" lang="en" aria-label="End of document">
+          <a href={app.entryPath} data-back-to-list>
+            <span aria-hidden="true">←</span> {app.label}
+          </a>
+          <a href="#document-top">
+            Back to top <span aria-hidden="true">↑</span>
+          </a>
+        </nav>
       </main>
     </div>
   </div>
 </PageLayout>
 
 <script>
+  import { setReturnLink } from '../lib/reading-position';
+  import '../scripts/document-outline';
   import '../scripts/render-mermaid';
+
+  document
+    .querySelectorAll<HTMLAnchorElement>('[data-back-to-list]')
+    .forEach(setReturnLink);
 </script>

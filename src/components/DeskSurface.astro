@@ -1,20 +1,25 @@
 ---
 import { Desk } from './Desk';
 import type { DeskApp } from '../lib/desk-apps';
+import type { Listing } from './BlogPosts';
 
 interface Props {
   app: DeskApp;
   height: number;
   mainId: string;
+  listing?: Listing;
 }
 
 // Pass the rendered page as a prop so Astro can update the persisted island.
-const { app, height, mainId } = Astro.props;
+const { app, height, mainId, listing } = Astro.props;
 const page = {
   app,
   path: Astro.url.pathname,
-  mainId,
   height,
+  mainId,
+  listing,
+  views: await Astro.slots.render('views'),
+  footer: await Astro.slots.render('footer'),
   html: await Astro.slots.render('default'),
 };
 ---

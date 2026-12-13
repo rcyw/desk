@@ -105,6 +105,132 @@
   margin-left: auto;
 }
 
+.blog-search {
+  flex: 1 1 30px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+}
+
+.p9-desktop[data-viewport-ready='false'] .blog-search {
+  visibility: hidden;
+}
+
+.blog-search:has(input) {
+  flex-basis: 146px;
+}
+
+.blog-search .surface-button {
+  flex: none;
+}
+
+.blog-search button.surface-button[aria-expanded='false'] {
+  width: 30px;
+  padding-inline: 0;
+}
+
+.blog-search label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  width: 204px;
+}
+
+.blog-search label svg {
+  position: absolute;
+  left: 6px;
+  pointer-events: none;
+}
+
+.blog-search input {
+  width: 100%;
+  height: 24px;
+  padding-inline: 25px 6px;
+  appearance: none;
+  font: 13px var(--p9-body-font);
+}
+
+.blog-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.blog-search input::placeholder {
+  /* Align Chicago with the buttons without moving the larger input text. */
+  position: relative;
+  top: -1px;
+  color: #666;
+  opacity: 1;
+}
+
+@media (pointer: coarse) {
+  .blog-search input {
+    height: var(--surface-touch-height);
+    font-size: 16px;
+  }
+  .blog-search input::placeholder {
+    top: -2px;
+  }
+}
+
+@container blog (max-width: 340px) {
+  .blog-toolbar:has(.blog-search) .surface-button.p9-button {
+    padding-inline: 4px;
+  }
+  .blog-search label svg {
+    display: none;
+  }
+  .blog-search input {
+    padding-inline: 4px;
+  }
+}
+
+@media (min-width: 600px) {
+  .blog-search + .blog-toolbar-actions {
+    display: none;
+  }
+}
+
+/* Keep the search toggle on the right when the app links fit beside it. */
+@media (480px <= width < 600px) {
+  .blog-search {
+    order: 1;
+    flex-grow: 0;
+    margin-left: auto;
+  }
+  .blog-search:has(input) {
+    flex-grow: 1;
+  }
+  .blog-search:has(input) + .blog-toolbar-actions {
+    display: none;
+  }
+}
+
+@media (max-width: 349px), (480px <= width < 524px) {
+  .blog-search + .blog-toolbar-actions .blog-toolbar-link {
+    padding-inline: 2px;
+  }
+}
+
+.blog-result-count:empty,
+.blog-window[data-searching] .blog-pagination {
+  display: none;
+}
+
+.blog-post-title mark {
+  background: #ffe3a4;
+  color: #232338;
+}
+
+.blog-empty {
+  margin: 0;
+  padding: 24px 0;
+  text-align: center;
+  color: var(--reading-muted);
+}
+
 .blog-toolbar .blog-toolbar-link {
   display: inline-flex;
   align-items: center;
