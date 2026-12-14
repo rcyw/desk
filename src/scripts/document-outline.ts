@@ -14,7 +14,7 @@ function followOutline(outline: HTMLDetailsElement) {
   let width = window.innerWidth;
   let section = -1;
   let progress = 0;
-  let pendingSection = -1;
+  let landing: { scrollY: number; top: number } | undefined;
 
   const topOf = (index: number) =>
     sections[index]?.heading.getBoundingClientRect().top ??
@@ -33,14 +33,17 @@ function followOutline(outline: HTMLDetailsElement) {
     frame = 0;
     const root = document.documentElement;
     const inset = parseFloat(getComputedStyle(root).scrollPaddingTop) || 0;
-    if (pendingSection >= 0) {
-      // Once the menu has closed, honor the tap even if the hash didn't scroll.
-      window.scrollBy(0, topOf(pendingSection) - inset);
-      pendingSection = -1;
-    } else if (width !== window.innerWidth && section >= 0) {
+    if (width !== window.innerWidth && section >= 0) {
       // Keep the same passage in view as wrapping changes on rotation.
       const top = topOf(section);
       window.scrollBy(0, top + progress * (topOf(section + 1) - top) - inset);
+    } else if (landing && current?.hash === location.hash) {
+      // Late diagrams can move the heading or shift the scroll limit. A reader
+      // scrolling away changes both the page offset and the heading position.
+      const top = topOf(section);
+      const stayed =
+        window.scrollY === landing.scrollY || Math.abs(top - landing.top) < 1;
+      if (stayed && Math.abs(top - inset) > 1) window.scrollBy(0, top - inset);
     }
     width = window.innerWidth;
     // Use the actual anchor landing line. A parent heading and its first
@@ -53,10 +56,10 @@ function followOutline(outline: HTMLDetailsElement) {
       else hi = mid;
     }
     section = lo - 1;
-    if (
+    const atBottom =
       window.scrollY > 0 &&
-      window.scrollY + window.innerHeight >= root.scrollHeight - 1
-    ) {
+      window.scrollY + window.innerHeight >= root.scrollHeight - 1;
+    if (atBottom) {
       const target = sections.findIndex(
         ({ heading }) =>
           heading.matches(':target') &&
@@ -64,8 +67,12 @@ function followOutline(outline: HTMLDetailsElement) {
       );
       section = target >= 0 ? target : sections.length - 1;
     }
+    landing = undefined;
     if (section >= 0) {
       const top = topOf(section);
+      // The last heading may have reached the scroll limit below the inset.
+      if (narrow.matches && top >= inset - 1 && (atBottom || top <= inset + 1))
+        landing = { scrollY: window.scrollY, top };
       progress = Math.max(
         0,
         (inset - top) / Math.max(1, topOf(section + 1) - top),
@@ -90,7 +97,7 @@ function followOutline(outline: HTMLDetailsElement) {
   }
 
   // A reader can open the native details while the script is downloading.
-  setOpen(!narrow.matches || (outline.open && !location.hash));
+  setOpen(!narrow.matches || outline.open);
   narrow.addEventListener('change', () => setOpen(!narrow.matches));
   window.addEventListener('scroll', schedule, { passive: true });
   window.addEventListener('hashchange', schedule);
@@ -104,28 +111,6 @@ function followOutline(outline: HTMLDetailsElement) {
     )
       summary.scrollIntoView({ block: 'start' });
     reveal();
-  });
-  nav.addEventListener('click', (event) => {
-    if (
-      !narrow.matches ||
-      event.defaultPrevented ||
-      event.button !== 0 ||
-      event.metaKey ||
-      event.ctrlKey ||
-      event.shiftKey ||
-      event.altKey ||
-      !(event.target instanceof Element)
-    )
-      return;
-    const link = event.target.closest('a');
-    if (!link) return;
-    const index = sections.findIndex((section) => section.link === link);
-    if (index < 0) return;
-
-    event.preventDefault();
-    pendingSection = index;
-    if (location.hash !== link.hash) location.hash = link.hash;
-    setOpen(false);
   });
   outline.addEventListener('focusout', (event) => {
     if (

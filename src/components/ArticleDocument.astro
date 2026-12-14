@@ -11,6 +11,7 @@ import type { Brief } from '../lib/briefs';
 import type { Paper } from '../lib/papers';
 import type { ResearchNote } from '../lib/research';
 import { PixelIcon } from '../platinum';
+import outlineNavigation from '../scripts/outline-navigation.js?raw';
 import '../styles/paper-document.css';
 
 interface Props {
@@ -149,6 +150,7 @@ const secondaryUpdatedAt =
             </span>
             <span class="outline-current" lang={lang} aria-hidden="true"></span>
           </summary>
+          <script is:inline set:html={outlineNavigation}></script>
           <nav aria-label="Contents" lang="en">
             <ul role="list" lang={lang}>
               {outline.map(({ slug, text, depth }) => (
