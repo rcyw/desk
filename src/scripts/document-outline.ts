@@ -113,10 +113,14 @@ function followOutline(outline: HTMLDetailsElement) {
     reveal();
   });
   outline.addEventListener('focusout', (event) => {
+    // Safari can focus the enclosing <main> when a link is pressed.
+    // Closing here would hide the link before it receives the click.
+    const next = event.relatedTarget;
     if (
       narrow.matches &&
-      event.relatedTarget instanceof Node &&
-      !outline.contains(event.relatedTarget)
+      next instanceof Node &&
+      !outline.contains(next) &&
+      !next.contains(outline)
     )
       outline.open = false;
   });
