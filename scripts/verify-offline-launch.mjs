@@ -1,4 +1,4 @@
-/* global caches, document, innerWidth */
+/* global caches, document, getComputedStyle, innerWidth, requestAnimationFrame */
 import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -335,22 +335,46 @@ test('returning from a paper restores the bottom of a short window', async (t) =
   assert.equal(await list.evaluate((el) => el.scrollTop), top);
 });
 
-async function checkMobileJump(page, link) {
+async function checkMobileLanding(page, link) {
   const outline = page.locator('.document-outline');
   const hash = await link.evaluate((a) => a.hash);
-  await page.waitForURL((url) => url.hash === hash);
-  await page.waitForFunction(
-    () =>
-      document.querySelector('.document-outline [aria-current="location"]')
-        ?.hash === document.location.hash,
-  );
+  await page.waitForURL((url) => url.hash === hash, { waitUntil: 'commit' });
   assert.equal(await outline.getAttribute('open'), null);
+  await page.waitForFunction(() => {
+    const root = document.scrollingElement;
+    const target = document.querySelector(':target');
+    if (!target) return false;
+    const inset = parseFloat(getComputedStyle(root).scrollPaddingTop);
+    const offset = target.getBoundingClientRect().top - inset;
+    const remaining = root.scrollHeight - root.clientHeight - root.scrollTop;
+    return Math.abs(offset) < 2 || (offset > 0 && remaining < 2);
+  });
   const heading = await page.locator(':target').boundingBox();
   const bar = await outline.boundingBox();
   assert.ok(
     heading.y >= bar.y + bar.height && heading.y < page.viewportSize().height,
   );
 }
+
+async function checkMobileJump(page, link) {
+  await checkMobileLanding(page, link);
+  await page.waitForFunction(
+    () =>
+      document.querySelector('.document-outline [aria-current="location"]')
+        ?.hash === document.location.hash,
+  );
+}
+
+test('mobile Contents reveals the selected heading even if the article module is unavailable', async (t) => {
+  const { page, root } = await previewPage(t, webkit, devices['iPhone 13']);
+  await page.route('**/_astro/*.js', (route) => route.abort());
+  await page.goto(root + 'blog/virtiofs-shared-directories/');
+  const outline = page.locator('.document-outline');
+  await outline.locator('summary').tap();
+  const link = outline.locator('a').nth(4);
+  await link.tap();
+  await checkMobileLanding(page, link);
+});
 
 test('iPhone Contents taps position the heading even without native link navigation', async (t) => {
   const { page, root } = await previewPage(t, webkit, devices['iPhone 13']);
@@ -406,6 +430,47 @@ test('loading article scripts keeps an already opened mobile outline usable', as
   const link = outline.locator('a').nth(4);
   await link.tap();
   await checkMobileJump(page, link);
+});
+
+test('mobile Contents keeps a heading in place as diagrams load until the reader scrolls', async (t) => {
+  const { page, root } = await previewPage(t, chromium, devices['Pixel 7']);
+  const gate = Promise.withResolvers();
+  await page.route('**/_astro/mermaid*.js', async (route) => {
+    await gate.promise;
+    await route.continue();
+  });
+  const outline = page.locator('.document-outline');
+  const link = outline.locator('a').last();
+  const pending = page.locator('pre[data-language="mermaid"]').first();
+  try {
+    await page.goto(root + 'blog/gvisor-linux-syscall-abi/', {
+      waitUntil: 'domcontentloaded',
+    });
+    // Exercise browsers without automatic scroll anchoring.
+    await page.addStyleTag({ content: 'html { overflow-anchor: none }' });
+    assert.ok(await pending.isVisible());
+    await outline.locator('summary').tap();
+    await link.tap();
+    await checkMobileJump(page, link);
+  } finally {
+    gate.resolve();
+  }
+  await pending.waitFor({ state: 'detached' });
+  await checkMobileJump(page, link);
+
+  // Resize once more after the reader has scrolled away from the last section.
+  const diagram = page.locator('.mermaid-diagram').first();
+  const [before, after] = await diagram.evaluate(async (el) => {
+    const root = document.scrollingElement;
+    root.scrollTop -= 400;
+    const before = root.scrollTop;
+    el.style.paddingBottom = '100px';
+    await new Promise((done) =>
+      requestAnimationFrame(() => requestAnimationFrame(done)),
+    );
+    return [before, root.scrollTop];
+  });
+  assert.equal(after, before);
 });
 
 test('the outline keeps the target visible and follows the reader on rotation', async (t) => {
