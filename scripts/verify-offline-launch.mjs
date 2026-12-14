@@ -376,6 +376,38 @@ test('mobile Contents reveals the selected heading even if the article module is
   await checkMobileLanding(page, link);
 });
 
+test('mobile Contents survives focus moving to the article container before click', async (t) => {
+  const { page, root } = await previewPage(t, webkit, devices['iPhone 13']);
+  await page.goto(root + 'blog/virtiofs-shared-directories/');
+  const outline = page.locator('.document-outline');
+  await outline.locator('summary').tap();
+  const link = outline.locator('a').nth(4);
+  // Linux WebKit focuses the link itself. Safari can focus its nearest
+  // focusable ancestor on mousedown, before the link receives a click.
+  await link.evaluate((a) => {
+    a.addEventListener(
+      'mousedown',
+      (event) => {
+        event.preventDefault();
+        a.closest('main').focus({ preventScroll: true });
+      },
+      { once: true },
+    );
+  });
+  await link.tap();
+  await checkMobileJump(page, link);
+});
+
+test('mobile Contents closes when keyboard focus leaves the menu', async (t) => {
+  const { page, root } = await previewPage(t, chromium, devices['Pixel 7']);
+  await page.goto(root + 'blog/virtiofs-shared-directories/');
+  const outline = page.locator('.document-outline');
+  await outline.locator('summary').press('Enter');
+  await outline.locator('nav').waitFor();
+  await outline.locator('a').last().press('Tab');
+  assert.equal(await outline.getAttribute('open'), null);
+});
+
 test('iPhone Contents taps position the heading even without native link navigation', async (t) => {
   const { page, root } = await previewPage(t, webkit, devices['iPhone 13']);
   const article = root + 'blog/virtiofs-shared-directories/';
