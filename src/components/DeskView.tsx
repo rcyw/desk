@@ -1,10 +1,11 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useMemo, useLayoutEffect, useRef, useState } from 'react';
 import type { MouseEvent } from 'react';
 import { deskAppIds, deskApps, type DeskApp } from '../lib/desk-apps';
 import { leaveList, resumeList } from '../lib/reading-position';
 import { ranges, type RangeDays } from '../lib/latest';
 import { LatestCount, LatestList, LatestRanges, useLatest } from './Latest';
-import { BlogPosts, useBlogCatalog } from './BlogPosts';
+import { BlogPosts } from './BlogPosts';
+import { useSearchCatalog } from './useSearchCatalog';
 import {
   ListSearch,
   matchingEntries,
@@ -49,22 +50,37 @@ export function DeskView({ page, active, shaded, onLaunch }: Props) {
     setDays(value);
   }
   const blog = listing?.kind === 'post' ? listing : undefined;
-  const index = useBlogCatalog(blog, !!needle);
+  const index = useSearchCatalog(listing, !!needle);
+  const blogIndex = index && 'posts' in index ? index : undefined;
   const posts = needle
-    ? index?.posts.filter((post) => post.title.toLowerCase().includes(needle))
+    ? blogIndex?.posts.filter((post) =>
+        post.title.toLowerCase().includes(needle),
+      )
     : blog?.posts;
+  const scope = listing && 'scope' in listing ? listing.scope : undefined;
+  const entries = index && 'entries' in index ? index.entries : undefined;
+  const scoped = useMemo(
+    () =>
+      scope
+        ? entries
+            ?.filter((entry) =>
+              entry.topics?.some((topic) => topic.id === scope.id),
+            )
+            .map((entry) => ({
+              ...entry,
+              topics: entry.topics?.filter((topic) => topic.id !== scope.id),
+            }))
+        : entries,
+    [entries, scope],
+  );
+  const results =
+    scoped && needle ? matchingEntries(scoped, needle) : undefined;
   const searchStatus =
-    blog && !posts
+    listing && !latest && needle && !index
       ? index === null
         ? 'Search unavailable. Close and reopen search to retry.'
         : 'Loading search…'
       : undefined;
-  const catalog =
-    listing && 'entries' in listing && listing.kind !== 'item'
-      ? listing
-      : undefined;
-  const results =
-    catalog && needle ? matchingEntries(catalog.entries, needle) : undefined;
   const count = results?.length ?? posts?.length ?? 0;
 
   const focusArticle = useRef<string | undefined>(undefined);
@@ -166,7 +182,7 @@ export function DeskView({ page, active, shaded, onLaunch }: Props) {
         {listing && (
           <ListSearch
             listing={listing}
-            total={latest?.total ?? (blog && index?.posts.length)}
+            total={latest?.total ?? blogIndex?.posts.length ?? scoped?.length}
             label={label}
             query={query}
             onQuery={(value) => {
@@ -210,11 +226,7 @@ export function DeskView({ page, active, shaded, onLaunch }: Props) {
           </div>
         ) : results ? (
           <div className="blog-page">
-            <SearchResults
-              scope={catalog?.scope}
-              entries={results}
-              needle={needle}
-            />
+            <SearchResults scope={scope} entries={results} needle={needle} />
           </div>
         ) : searchStatus ? (
           <div className="blog-page">
@@ -224,7 +236,7 @@ export function DeskView({ page, active, shaded, onLaunch }: Props) {
           <div className="blog-page">
             <BlogPosts
               posts={posts}
-              topics={(needle && index ? index : blog).topics}
+              topics={(needle && blogIndex ? blogIndex : blog).topics}
               needle={needle}
             />
           </div>

@@ -113,7 +113,7 @@ for (const [name, browser, options] of [
   });
 }
 
-test('the Research index can reopen offline after a visit', async (t) => {
+test('visited sections can search offline without installing every catalog at launch', async (t) => {
   const server = await preview({
     logLevel: 'silent',
     server: { host: '127.0.0.1', port: 0 },
@@ -122,21 +122,45 @@ test('the Research index can reopen offline after a visit', async (t) => {
   const browser = await chromium.launch();
   t.after(() => browser.close());
   const page = await browser.newPage();
-  const path = `http://127.0.0.1:${server.port}/desk/research/`;
-
-  await page.goto(path);
+  const root = `http://127.0.0.1:${server.port}/desk/`;
+  await page.goto(root);
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
-  await page.reload();
-  await page.waitForFunction(async (url) => !!(await caches.match(url)), path);
+  const cases = [];
+  for (const [app, path] of [
+    ['research', 'research/'],
+    ['github', 'github/page/2/'],
+    ['brief', 'brief/archive/'],
+    ['papers', 'papers/'],
+  ]) {
+    const url = root + 'search/' + app + '.v1.json';
+    assert.equal(
+      await page.evaluate(async (url) => !!(await caches.match(url)), url),
+      false,
+    );
+    const { entries } = await (await fetch(url)).json();
+    const entry = app === 'brief' ? entries.at(-1) : entries[0];
+    const loaded = page.waitForResponse(url);
+    await page.goto(root + path);
+    assert.ok((await loaded).fromServiceWorker());
+    assert.ok(
+      await page.evaluate(async (url) => !!(await caches.match(url)), url),
+    );
+    cases.push({ path, entry });
+  }
   await page.context().setOffline(true);
-
-  const response = await page.reload();
-  assert.equal(response.status(), 200);
-  assert.equal(response.fromServiceWorker(), true);
-  await page.locator('.p9-desktop[data-viewport-ready="true"]').waitFor();
-  assert.ok(
-    await page.getByRole('main', { name: 'Research', exact: true }).isVisible(),
-  );
+  for (const { path, entry } of cases) {
+    const response = await page.goto(root + path);
+    assert.equal(response.status(), 200);
+    assert.equal(response.fromServiceWorker(), true);
+    await page.locator('.p9-desktop[data-viewport-ready="true"]').waitFor();
+    await page.locator('.blog-search button').click();
+    await page.getByRole('searchbox').fill(entry.title);
+    await page.locator('.post-preview-title mark').first().waitFor();
+    assert.equal(
+      await page.locator('.post-preview').first().getAttribute('href'),
+      entry.href,
+    );
+  }
 });
 
 test('the open GitHub window keeps its project columns when switching to Blog', async (t) => {

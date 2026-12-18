@@ -10,14 +10,7 @@ const { papers } = await readPapers();
   app="papers"
   listing={{
     kind: 'paper' as const,
-    entries: papers.map(({ id, data }) => ({
-      href: paperHref(id),
-      title: data.title,
-      lang: data.lang,
-      detail: data.paper.title,
-      date: data.publishedAt,
-      source: `${data.paper.source} · ${data.paper.version}`,
-    })),
+    total: papers.length,
   }}
   title={papersName}
 >

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFile, writeFile } from 'node:fs/promises';
+import { readdir, readFile, writeFile } from 'node:fs/promises';
 
 // Pin the launcher and its dependencies together so a new deployment can
 // finish installing before the active worker releases the previous shell.
@@ -35,9 +35,8 @@ export function offlineShell() {
         });
       },
       async 'astro:build:done'({ dir }) {
-        const catalog = { path: 'search/blog.v1.json', integrity: '' };
+        const catalogs = {};
         const paths = new Set([
-          catalog.path,
           './',
           'blog/',
           'latest/',
@@ -54,16 +53,20 @@ export function offlineShell() {
 
         const assetRoot = new URL('_astro/', publicRoot);
         const digest = createHash('sha256');
+        for (const name of (await readdir(new URL('search/', dir))).sort()) {
+          if (!name.endsWith('.json')) continue;
+          const path = 'search/' + name;
+          const bytes = await readFile(new URL(path, dir));
+          catalogs[path] =
+            'sha256-' + createHash('sha256').update(bytes).digest('base64');
+          digest.update(path).update(bytes);
+        }
         for (const path of paths) {
           const file = new URL(
             path.endsWith('/') ? path + 'index.html' : path,
             dir,
           );
           const bytes = await readFile(file);
-          if (path === catalog.path) {
-            catalog.integrity =
-              'sha256-' + createHash('sha256').update(bytes).digest('base64');
-          }
           if (path.endsWith('/')) {
             const pageUrl = new URL(path, publicRoot);
             for (const match of bytes
@@ -95,7 +98,7 @@ export function offlineShell() {
           'utf8',
         );
         const shell = {
-          catalog,
+          catalogs,
           revision: digest.digest('hex').slice(0, 16),
           paths: [...paths],
         };

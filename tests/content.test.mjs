@@ -82,6 +82,7 @@ description: Blog pagination fixture.
 kind: note
 lang: en
 publishedAt: '2026-10-01'
+updatedAt: '${number === 1 ? '2026-11-02' : '2026-10-01'}'
 topics: [research]
 ---
 `,
@@ -156,8 +157,10 @@ sources:
         'Latest indexes all six article collections without topic pages',
         async () => {
           const latest = await readPage('/desk/latest/');
+          // With Dec 1 as the newest date, Nov 2 is the inclusive 30-day boundary.
+          assert.ok(!latest.includes(articlePath));
           for (const path of [
-            articlePath,
+            '/desk/blog/archive-1/',
             latestBriefPath,
             paperPath,
             '/desk/github/temporal-worker-restart/',
