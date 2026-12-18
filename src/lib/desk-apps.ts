@@ -6,6 +6,7 @@ export const papersName = 'Papers';
 export const promptsName = 'Prompts';
 export const researchName = 'Research';
 export const deskAppIds = [
+  'latest',
   'blog',
   'brief',
   'papers',
@@ -27,6 +28,16 @@ interface DeskAppConfig {
 }
 
 export const deskApps = {
+  latest: {
+    label: 'Latest',
+    entryPath: sitePath('/latest/'),
+    mainId: 'latest-content',
+    icon: 'latest',
+    width: 912,
+    height: 448,
+    xShift: 6,
+    cascade: 22,
+  },
   blog: {
     label: 'Blog',
     entryPath: sitePath('/blog/'),

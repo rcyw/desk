@@ -1,0 +1,42 @@
+---
+import { getCollection } from 'astro:content';
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { postHref } from '../lib/blog';
+import { briefHref } from '../lib/briefs';
+import { projectHref } from '../lib/github';
+import { paperHref } from '../lib/papers';
+import { researchHref } from '../lib/research';
+import { deskApps } from '../lib/desk-apps';
+import { siteDay, type LatestEntry } from '../lib/latest';
+
+const sources = [
+  ['posts', 'blog', postHref],
+  ['briefs', 'brief', briefHref],
+  ['github', 'github', projectHref],
+  ['papers', 'papers', paperHref],
+  ['research', 'research', researchHref],
+  ['prompts', 'prompts', (id: string) => deskApps.prompts.entryPath + id + '/'],
+] as const;
+const lists = await Promise.all(
+  sources.map(async ([collection, app, href]) => {
+    const articles = await getCollection(collection);
+    return articles.map(({ id, data }): LatestEntry => ({
+      app,
+      href: href(id),
+      title: data.title,
+      lang: data.lang,
+      date: data.updatedAt ?? data.publishedAt,
+      updated: !!data.updatedAt && data.updatedAt > data.publishedAt,
+    }));
+  }),
+);
+const entries = lists
+  .flat()
+  .sort((a, b) => b.date.localeCompare(a.date) || a.href.localeCompare(b.href));
+---
+
+<SiteLayout
+  app="latest"
+  title="Latest"
+  listing={{ kind: 'item', today: siteDay().today, entries }}
+/>

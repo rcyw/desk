@@ -4,10 +4,11 @@
   const from = document.referrer && new URL(document.referrer);
   if (!from || from.origin !== location.origin) return;
 
-  const { key, list, home } = document.currentScript.dataset;
+  const { key, list, home, latest } = document.currentScript.dataset;
   const isList = (path) =>
     typeof path === 'string' &&
-    (path === list ||
+    (path === latest ||
+      path === list ||
       path === home ||
       ['page/', 'topics/', 'archive/'].some((part) =>
         path.startsWith(list + part),
@@ -36,8 +37,11 @@
   document.addEventListener(
     'readystatechange',
     () => {
-      for (const link of document.querySelectorAll(selector))
+      for (const link of document.querySelectorAll(selector)) {
         link.pathname = destination;
+        if (destination === latest)
+          link.querySelector('[data-list-label]').textContent = 'Latest';
+      }
     },
     { once: true },
   );

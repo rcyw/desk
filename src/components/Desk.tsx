@@ -194,12 +194,13 @@ export function Desk({ page }: { page: DeskPage }) {
 
   const apps = useMemo<AppDefinition[]>(() => {
     const destinations = {
+      latest: [],
       blog: [
         { label: 'Posts', action: () => openApplication('blog') },
         { label: 'Topics', action: () => navigate(topicIndexes.blog) },
       ],
       brief: [
-        { label: 'Latest', action: () => openApplication('brief') },
+        { label: 'Latest Issue', action: () => openApplication('brief') },
         {
           label: 'Archive',
           action: () => navigate(sitePath('/brief/archive/')),

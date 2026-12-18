@@ -153,6 +153,23 @@ sources:
         readPage(articlePath),
       ]);
       await t.test(
+        'Latest indexes all six article collections without topic pages',
+        async () => {
+          const latest = await readPage('/desk/latest/');
+          for (const path of [
+            articlePath,
+            latestBriefPath,
+            paperPath,
+            '/desk/github/temporal-worker-restart/',
+            '/desk/research/approval-notes/',
+            '/desk/prompts/decision-fixture/',
+          ]) {
+            assert.ok(latest.includes(path), path);
+          }
+          assert.ok(!latest.includes(topicPath));
+        },
+      );
+      await t.test(
         'Desk opens Blog and both Blog lists paginate under their own URL',
         async () => {
           const launch = await readPage('/desk/');

@@ -2,12 +2,15 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import type { MouseEvent } from 'react';
 import { deskAppIds, deskApps, type DeskApp } from '../lib/desk-apps';
 import { leaveList, resumeList } from '../lib/reading-position';
+import { ranges, type RangeDays } from '../lib/latest';
+import { LatestCount, LatestList, LatestRanges, useLatest } from './Latest';
+import { BlogPosts, matchingPosts } from './BlogPosts';
 import {
-  BlogPosts,
-  BlogSearch,
-  matchingPosts,
+  ListSearch,
+  matchingEntries,
+  SearchResults,
   type Listing,
-} from './BlogPosts';
+} from './ListSearch';
 
 export interface DeskPage {
   app: DeskApp;
@@ -35,12 +38,32 @@ export function DeskView({ page, active, shaded, onLaunch }: Props) {
   const beforeSearch = useRef(0);
   const [query, setQuery] = useState('');
   const needle = query.trim().toLowerCase();
-  const posts = listing && matchingPosts(listing, needle);
+  const [days, setDays] = useState<RangeDays>(2);
+  const latest = useLatest(
+    listing?.kind === 'item' ? listing : undefined,
+    days,
+    needle,
+  );
+  function changeDays(value: RangeDays) {
+    if (value === days) return;
+    position.current = beforeSearch.current = 0;
+    setDays(value);
+  }
+  const blog = listing?.kind === 'post' ? listing : undefined;
+  const posts = blog && matchingPosts(blog, needle);
+  const catalog =
+    listing && 'entries' in listing && listing.kind !== 'item'
+      ? listing
+      : undefined;
+  const results =
+    catalog && needle ? matchingEntries(catalog.entries, needle) : undefined;
+  const count = results?.length ?? posts?.length ?? 0;
 
   useLayoutEffect(() => {
     const saved = resumeList(page.path);
     if (!saved) return;
     position.current = saved.top;
+    if (saved.days && ranges.includes(saved.days)) setDays(saved.days);
     if (listing) {
       beforeSearch.current = saved.beforeSearch ?? 0;
       setQuery(saved.query);
@@ -78,7 +101,7 @@ export function DeskView({ page, active, shaded, onLaunch }: Props) {
       document.removeEventListener('astro:before-swap', remember);
       document.removeEventListener('astro:after-swap', restore);
     };
-  }, [active, shaded, query]);
+  }, [active, shaded, query, days]);
 
   function handleLink(event: MouseEvent) {
     if (
@@ -97,6 +120,7 @@ export function DeskView({ page, active, shaded, onLaunch }: Props) {
       leaveList({
         path: page.path,
         article: link.pathname,
+        days: latest ? days : undefined,
         top: content.current!.scrollTop,
         query,
         beforeSearch: needle ? beforeSearch.current : undefined,
@@ -115,13 +139,19 @@ export function DeskView({ page, active, shaded, onLaunch }: Props) {
       data-searching={needle ? true : undefined}
     >
       <nav className="blog-toolbar" aria-label={label + ' navigation'}>
-        <div
-          className="blog-slot"
-          dangerouslySetInnerHTML={{ __html: page.views }}
-        />
+        {latest ? (
+          <LatestRanges days={days} onDays={changeDays} />
+        ) : (
+          <div
+            className="blog-slot"
+            dangerouslySetInnerHTML={{ __html: page.views }}
+          />
+        )}
         {listing && (
-          <BlogSearch
-            total={listing.posts.length}
+          <ListSearch
+            listing={listing}
+            total={latest?.total}
+            label={label}
             query={query}
             onQuery={(value) => {
               if (!needle) beforeSearch.current = content.current!.scrollTop;
@@ -136,11 +166,7 @@ export function DeskView({ page, active, shaded, onLaunch }: Props) {
             .map((id) => (
               <a
                 key={id}
-                className={
-                  id === 'blog'
-                    ? 'blog-toolbar-link'
-                    : 'blog-toolbar-link blog-mobile-app'
-                }
+                className="blog-toolbar-link"
                 href={deskApps[id].entryPath}
                 data-desk-app={id}
               >
@@ -157,9 +183,26 @@ export function DeskView({ page, active, shaded, onLaunch }: Props) {
         id={mainId}
         tabIndex={-1}
       >
-        {listing && posts ? (
+        {latest ? (
+          <div className="blog-page latest-page">
+            <LatestList
+              view={latest}
+              days={days}
+              onDays={changeDays}
+              needle={needle}
+            />
+          </div>
+        ) : results ? (
           <div className="blog-page">
-            <BlogPosts posts={posts} topics={listing.topics} needle={needle} />
+            <SearchResults
+              scope={catalog?.scope}
+              entries={results}
+              needle={needle}
+            />
+          </div>
+        ) : blog && posts ? (
+          <div className="blog-page">
+            <BlogPosts posts={posts} topics={blog.topics} needle={needle} />
           </div>
         ) : (
           <div
@@ -169,12 +212,14 @@ export function DeskView({ page, active, shaded, onLaunch }: Props) {
         )}
       </div>
       <footer className="reading-footer blog-footer">
-        {listing && (
-          <output className="blog-result-count" aria-live="polite">
-            {needle && posts
-              ? `${posts.length} ${posts.length === 1 ? 'match' : 'matches'}`
-              : ''}
-          </output>
+        {latest ? (
+          <LatestCount view={latest} />
+        ) : (
+          listing && (
+            <output className="blog-result-count" aria-live="polite">
+              {needle ? `${count} ${count === 1 ? 'match' : 'matches'}` : ''}
+            </output>
+          )
         )}
         {/* Reading controls may already have upgraded this server-rendered markup. */}
         <div
