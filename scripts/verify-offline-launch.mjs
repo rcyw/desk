@@ -294,11 +294,11 @@ test('Latest filters by calendar day and restores the selected range after readi
   );
   await page.clock.fastForward(61000);
   await article.waitFor({ state: 'detached' });
-  await app.getByRole('button', { name: '7 Days' }).tap();
+  await app.getByRole('button', { name: '7 Days', exact: true }).tap();
   await article.waitFor();
   await page.clock.fastForward(day * 5);
   await article.waitFor({ state: 'detached' });
-  await app.getByRole('button', { name: '30 Days' }).tap();
+  await app.getByRole('button', { name: '30 Days', exact: true }).tap();
   const paths = await app
     .locator('.latest-row')
     .evaluateAll((links) => links.map((link) => link.pathname));
