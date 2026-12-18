@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { statSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import {
   briefId,
   libraryId,
@@ -10,13 +10,25 @@ import {
 const base = process.argv[2];
 if (!base) throw new Error('Pass the Git base revision to check.');
 
-const worktree = process.argv[3] === '--worktree';
+const worktree = process.argv.includes('--worktree');
+const render = process.argv.includes('--render');
+const routes = new Set();
+
+function includeAssetOwner(file) {
+  if (!render || !file.startsWith('content/')) return;
+  const owner = file.match(/^(.+)\/assets\/([^/]+)\//);
+  if (!owner) return;
+  const article = owner[1] + '/' + owner[2] + '.md';
+  const route = existsSync(article) && contentRoute(article);
+  if (route) routes.add(route);
+}
+
 const changes = execFileSync(
   'git',
   [
     'diff',
     '--name-status',
-    '--diff-filter=ACMR',
+    '--diff-filter=ACDMR',
     '--find-renames',
     '-z',
     base,
@@ -34,6 +46,7 @@ if (worktree) {
     { encoding: 'utf8' },
   );
   for (const file of untracked.split('\0').filter(Boolean)) {
+    includeAssetOwner(file);
     const route = contentRoute(file);
     if (route) checkPage(file, route, 'This new entry has no published page.');
   }
@@ -67,6 +80,7 @@ function contentRoute(file) {
 }
 
 function checkPage(file, route, message) {
+  routes.add(route);
   const page = statSync(`dist/${route}/index.html`, { throwIfNoEntry: false });
   if (!page?.isFile() || page.size === 0) {
     console.error(`::error file=${file}::${message}`);
@@ -81,6 +95,9 @@ for (let index = 0; index < changes.length - 1;) {
   const kind = changes[index++][0];
   const source = kind === 'R' || kind === 'C' ? changes[index++] : undefined;
   const file = changes[index++];
+  includeAssetOwner(file);
+  if (source) includeAssetOwner(source);
+  if (kind === 'D') continue;
   const route = contentRoute(file);
   if (route) {
     checkPage(
@@ -100,4 +117,9 @@ for (let index = 0; index < changes.length - 1;) {
       checkPage(file, oldRoute, `Renamed entries must preserve /${oldRoute}/.`);
     }
   }
+}
+
+if (render && routes.size && !process.exitCode) {
+  const { checkArticles } = await import('./check-article-render.mjs');
+  await checkArticles(routes);
 }

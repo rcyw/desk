@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { scopeFor } from '../scripts/verify.mjs';
+import { scopeFor, timingSummary } from '../scripts/verify.mjs';
 
 test('article Markdown and article images take the content path', () => {
   assert.equal(
@@ -37,4 +37,19 @@ test('unknown, empty and mixed changes fall back to full verification', () => {
   }
   assert.equal(scopeFor(['README.md', 'content/blog/post.md']), 'full');
   assert.equal(scopeFor([]), 'full');
+});
+
+test('timing summaries identify the scope and preserve failed steps', () => {
+  const report = timingSummary(
+    'content',
+    [
+      { label: 'pnpm check', result: 'Passed', duration: 1240 },
+      { label: 'pnpm build', result: 'Failed', duration: 3500 },
+    ],
+    4800,
+  );
+  assert.match(report, /verification · content/);
+  assert.match(report, /Passed \| 1.24 s/);
+  assert.match(report, /Failed \| 3.50 s/);
+  assert.match(report, /Total verification time.*4.80 s/);
 });

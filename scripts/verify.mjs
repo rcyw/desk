@@ -41,12 +41,38 @@ function changedFiles(base, local) {
   return (tracked + untracked).split('\0').filter(Boolean);
 }
 
+const timings = [];
+
+export function timingSummary(scope, steps, elapsed) {
+  const seconds = (ms) => (ms / 1000).toFixed(2) + ' s';
+  return [
+    '### Desk verification · ' + scope,
+    '',
+    '| Command | Result | Duration |',
+    '| --- | --- | ---: |',
+    ...steps.map(
+      ({ label, result, duration }) =>
+        `| \`${label}\` | ${result} | ${seconds(duration)} |`,
+    ),
+    '',
+    '**Total verification time** ' + seconds(elapsed),
+    '',
+  ].join('\n');
+}
+
 function run(command, ...args) {
-  const label = [command, ...args.slice(0, 3)].join(' ');
+  const label = [
+    command,
+    ...args.slice(0, command === 'node' ? (args[0] === '--test' ? 2 : 1) : 3),
+  ].join(' ');
+  const start = performance.now();
+  let result = 'Failed';
   console.log(process.env.GITHUB_ACTIONS ? '::group::' + label : label);
   try {
     execFileSync(command, args, { stdio: 'inherit' });
+    result = 'Passed';
   } finally {
+    timings.push({ label, result, duration: performance.now() - start });
     if (process.env.GITHUB_ACTIONS) console.log('::endgroup::');
   }
 }
@@ -65,6 +91,18 @@ function verify() {
   if (!local)
     appendFileSync(process.env.GITHUB_OUTPUT, 'scope=' + scope + '\n');
 
+  const start = performance.now();
+  try {
+    runChecks(scope, files, base, local);
+  } finally {
+    const summary = timingSummary(scope, timings, performance.now() - start);
+    console.log(summary);
+    if (process.env.GITHUB_STEP_SUMMARY)
+      appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
+  }
+}
+
+function runChecks(scope, files, base, local) {
   if (scope === 'full') {
     run('pnpm', 'format:check');
     run('pnpm', 'lint');
@@ -78,11 +116,14 @@ function verify() {
   }
   run('pnpm', 'check');
   run('pnpm', 'build');
+  if (!local && base && !existsSync('/usr/bin/google-chrome'))
+    run('pnpm', 'exec', 'playwright', 'install', '--only-shell', 'chromium');
   if (base)
     run(
       'node',
       'scripts/check-published-content.mjs',
       base,
+      '--render',
       ...(local ? ['--worktree'] : []),
     );
   if (scope === 'content') {
