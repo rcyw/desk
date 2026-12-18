@@ -1,9 +1,7 @@
 /* Match the static window to the measured desktop geometry. */
 .p9-desktop[data-viewport-ready='false'] .p9-window[data-app-id] {
-  --blog-limit-width: 1064px;
+  --blog-limit-width: var(--desk-opening-width);
   --blog-start-width: min(var(--blog-limit-width), calc(100% - 176px));
-  --blog-x-shift: 18px;
-  --blog-cascade: 0px;
   --blog-room: calc(
     100dvh - var(--p9-menubar-height) - var(--p9-control-strip-height) - 32px -
       var(--blog-cascade)
@@ -24,30 +22,18 @@
   height: var(--blog-start-height) !important;
 }
 
-.p9-desktop[data-viewport-ready='false']
-  .p9-window:is([data-app-id='brief'], [data-app-id='latest']) {
-  --blog-limit-width: 912px;
-  --blog-x-shift: 6px;
-  --blog-cascade: 22px;
-}
-
-.p9-desktop[data-viewport-ready='false']
-  .p9-window:is([data-app-id='papers'], [data-app-id='research']) {
-  --blog-limit-width: 912px;
-  --blog-x-shift: -6px;
-  --blog-cascade: 44px;
-}
-
-.p9-desktop[data-viewport-ready='false'] .p9-window[data-app-id='prompts'] {
-  --blog-limit-width: 880px;
-  --blog-x-shift: 6px;
-  --blog-cascade: 66px;
-}
-
-.p9-desktop[data-viewport-ready='false'] .p9-window[data-app-id='github'] {
-  --blog-limit-width: 960px;
-  --blog-x-shift: -18px;
-  --blog-cascade: 88px;
+@media (min-width: 1280px) {
+  .p9-desktop[data-viewport-ready='false'] .p9-window[data-app-id] {
+    --blog-offset: max(
+      8px,
+      calc((var(--blog-room) - var(--blog-start-height)) * 0.42)
+    );
+    --blog-limit-width: max(var(--desk-opening-width), var(--desk-large-width));
+    --blog-start-height: min(
+      var(--blog-room),
+      max(var(--desk-opening-height), var(--desk-large-height))
+    );
+  }
 }
 
 .p9-desktop[data-viewport-ready='false'] .p9-desktop-icon {
@@ -286,6 +272,12 @@
   margin-inline: auto;
   padding: 15px clamp(13px, 3.5cqi, 30px) 16px;
   font-size: calc(0.8125rem * var(--reading-scale));
+}
+
+@media (min-width: 1280px) {
+  .blog-page {
+    width: min(100%, 1080px);
+  }
 }
 
 .blog-page:has(> .project-topics) {
@@ -540,6 +532,14 @@
   align-items: center;
   column-gap: clamp(12px, 2.5cqi, 22px);
   padding-block: 5px;
+}
+
+@media (min-width: 1280px) and (min-height: 800px) {
+  @container blog (min-width: 960px) {
+    .blog-post-row {
+      padding-block: 8px;
+    }
+  }
 }
 
 .blog-post-title {

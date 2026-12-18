@@ -1,7 +1,7 @@
 ---
 import { sitePath } from '../lib/site-path';
 import { ClientRouter } from 'astro:transitions';
-import { deskApps, siteName } from '../lib/desk-apps';
+import { deskApps, siteName, type DeskApp } from '../lib/desk-apps';
 import chicagoFont from '../platinum/fonts/ChicagoKare-Regular.woff2?url';
 import interRegular from '../platinum/fonts/Inter-Regular.woff2?url';
 import interSemiBold from '../platinum/fonts/Inter-SemiBold.woff2?url';
@@ -17,6 +17,7 @@ interface Props {
   description?: string;
   surface: 'desktop' | 'document';
   desktopHeight?: number;
+  desktopApp?: DeskApp;
   lang?: 'zh-CN' | 'en';
   robots?: 'noindex';
   documentName?: string;
@@ -33,6 +34,7 @@ const {
   documentName = deskApps.blog.label,
   mainId = 'main-content',
 } = Astro.props;
+const opening = Astro.props.desktopApp && deskApps[Astro.props.desktopApp];
 const name = surface === 'document' ? documentName : siteName;
 const pageTitle = title ? `${title} — ${name}` : name;
 const canonical = new URL(
@@ -45,7 +47,16 @@ const canonical = new URL(
 <html
   lang={lang}
   data-surface={surface}
-  style={desktopHeight && { '--desk-opening-height': `${desktopHeight}px` }}
+  style={
+    opening && {
+      '--desk-opening-height': `${desktopHeight}px`,
+      '--desk-opening-width': `${opening.width}px`,
+      '--desk-large-width': `min(${opening.large.widthPercent}vw, ${opening.large.maxWidth}px)`,
+      '--desk-large-height': `min(${opening.large.heightPercent}dvh, ${opening.large.maxHeight}px)`,
+      '--blog-x-shift': `${opening.xShift}px`,
+      '--blog-cascade': `${opening.cascade}px`,
+    }
+  }
   transition:animate="none"
 >
   <head>

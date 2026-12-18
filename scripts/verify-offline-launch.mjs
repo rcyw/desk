@@ -380,6 +380,31 @@ test('app searches cover other pages, issue dates, paper titles and note summari
   }
 });
 
+test('large desktop windows grow within the available space and keep the icon column clear', async (t) => {
+  const { page, root } = await previewPage(t, chromium, {});
+  for (const app of ['blog', 'latest', 'prompts']) {
+    let previous;
+    for (const [width, height] of [
+      [1280, 800],
+      [1456, 861],
+      [1920, 1080],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page.goto(root + app + '/');
+      await page.locator('.p9-desktop[data-viewport-ready="true"]').waitFor();
+      const bounds = await page.locator('.p9-window').boundingBox();
+      const icon = await page.locator('.p9-desktop-icon').first().boundingBox();
+      assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= icon.x);
+      assert.ok(bounds.y >= 20 && bounds.y + bounds.height <= height - 24);
+      if (previous) {
+        assert.ok(bounds.width > previous.width);
+        assert.ok(bounds.height >= previous.height);
+      }
+      previous = bounds;
+    }
+  }
+});
+
 test('Prompts links to matching sections and restores the selected link on return', async (t) => {
   const { page, root } = await openDesk(
     t,
