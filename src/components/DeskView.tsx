@@ -4,7 +4,7 @@ import { deskAppIds, deskApps, type DeskApp } from '../lib/desk-apps';
 import { leaveList, resumeList } from '../lib/reading-position';
 import { ranges, type RangeDays } from '../lib/latest';
 import { LatestCount, LatestList, LatestRanges, useLatest } from './Latest';
-import { BlogPosts, matchingPosts } from './BlogPosts';
+import { BlogPosts, useBlogCatalog } from './BlogPosts';
 import {
   ListSearch,
   matchingEntries,
@@ -49,7 +49,16 @@ export function DeskView({ page, active, shaded, onLaunch }: Props) {
     setDays(value);
   }
   const blog = listing?.kind === 'post' ? listing : undefined;
-  const posts = blog && matchingPosts(blog, needle);
+  const index = useBlogCatalog(blog, !!needle);
+  const posts = needle
+    ? index?.posts.filter((post) => post.title.toLowerCase().includes(needle))
+    : blog?.posts;
+  const searchStatus =
+    blog && !posts
+      ? index === null
+        ? 'Search unavailable. Close and reopen search to retry.'
+        : 'Loading search…'
+      : undefined;
   const catalog =
     listing && 'entries' in listing && listing.kind !== 'item'
       ? listing
@@ -58,6 +67,7 @@ export function DeskView({ page, active, shaded, onLaunch }: Props) {
     catalog && needle ? matchingEntries(catalog.entries, needle) : undefined;
   const count = results?.length ?? posts?.length ?? 0;
 
+  const focusArticle = useRef<string | undefined>(undefined);
   useLayoutEffect(() => {
     const saved = resumeList(page.path);
     if (!saved) return;
@@ -67,22 +77,29 @@ export function DeskView({ page, active, shaded, onLaunch }: Props) {
       beforeSearch.current = saved.beforeSearch ?? 0;
       setQuery(saved.query);
     }
-    if (saved.keyboard) {
+    if (saved.keyboard) focusArticle.current = saved.article;
+  }, [page.path, listing]);
+
+  useLayoutEffect(() => {
+    if (focusArticle.current && !searchStatus) {
       // Wait for the original search results before returning keyboard focus.
       const frame = requestAnimationFrame(() => {
+        const article = focusArticle.current;
+        focusArticle.current = undefined;
         if (document.activeElement !== document.body) return;
         const links = content.current!.querySelectorAll<HTMLAnchorElement>(
           'a[data-astro-reload]',
         );
         [...links]
-          .find((link) => link.pathname === saved.article)
+          .find((link) => link.pathname === article)
           ?.focus({ preventScroll: true });
       });
       return () => cancelAnimationFrame(frame);
     }
-  }, [page.path, listing]);
+  }, [page.path, searchStatus]);
 
   useLayoutEffect(() => {
+    if (searchStatus) return;
     const main = content.current!;
     const remember = () => {
       if (main.clientHeight) position.current = main.scrollTop;
@@ -100,7 +117,7 @@ export function DeskView({ page, active, shaded, onLaunch }: Props) {
       document.removeEventListener('astro:before-swap', remember);
       document.removeEventListener('astro:after-swap', restore);
     };
-  }, [active, shaded, query, days]);
+  }, [active, shaded, query, days, searchStatus]);
 
   function handleLink(event: MouseEvent) {
     if (
@@ -149,7 +166,7 @@ export function DeskView({ page, active, shaded, onLaunch }: Props) {
         {listing && (
           <ListSearch
             listing={listing}
-            total={latest?.total}
+            total={latest?.total ?? (blog && index?.posts.length)}
             label={label}
             query={query}
             onQuery={(value) => {
@@ -199,9 +216,17 @@ export function DeskView({ page, active, shaded, onLaunch }: Props) {
               needle={needle}
             />
           </div>
+        ) : searchStatus ? (
+          <div className="blog-page">
+            <p>{searchStatus}</p>
+          </div>
         ) : blog && posts ? (
           <div className="blog-page">
-            <BlogPosts posts={posts} topics={blog.topics} needle={needle} />
+            <BlogPosts
+              posts={posts}
+              topics={(needle && index ? index : blog).topics}
+              needle={needle}
+            />
           </div>
         ) : (
           <div
@@ -216,7 +241,8 @@ export function DeskView({ page, active, shaded, onLaunch }: Props) {
         ) : (
           listing && (
             <output className="blog-result-count" aria-live="polite">
-              {needle ? `${count} ${count === 1 ? 'match' : 'matches'}` : ''}
+              {searchStatus ??
+                (needle ? `${count} ${count === 1 ? 'match' : 'matches'}` : '')}
             </output>
           )
         )}

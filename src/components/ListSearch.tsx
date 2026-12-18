@@ -4,8 +4,7 @@ import type { BlogCatalog } from '../lib/blog';
 
 export type BlogListing = BlogCatalog & {
   kind: 'post';
-  offset: number;
-  size: number;
+  total: number;
 };
 
 interface SearchEntry {
@@ -48,9 +47,7 @@ const magnifier = (
 
 export function ListSearch({
   listing,
-  total = listing.kind === 'post'
-    ? listing.posts.length
-    : listing.entries.length,
+  total = listing.kind === 'post' ? listing.total : listing.entries.length,
   label,
   query,
   onQuery,

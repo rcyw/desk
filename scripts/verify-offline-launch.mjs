@@ -33,7 +33,15 @@ for (const [name, browser, options] of [
     await first.goto(root);
     await first.getByRole('main', { name: 'Blog' }).waitFor();
     assert.equal(first.url(), root);
-    const title = await first.locator('.blog-post-title').first().innerText();
+    // Pick a post outside the first page without warming the browser cache.
+    const catalog = await fetch(root + 'search/blog.v1.json');
+    const { posts } = await catalog.json();
+    const title = posts.at(-1).title;
+    assert.ok(
+      !(await first.locator('.blog-post-title').allTextContents()).includes(
+        title,
+      ),
+    );
     await first.waitForFunction(
       () => navigator.serviceWorker.controller !== null,
     );

@@ -13,18 +13,51 @@ const shellAssets = new Set(
 const pagePath =
   /^\/(?:$|(?:blog|latest|brief|papers|prompts|github|research)(?:\/|$))/;
 
+// A stable URL alone cannot tell us whether the previous shell's catalog is current.
+async function installCatalog(cache, path, integrity) {
+  const request = new Request(new URL(path, scope), {
+    integrity,
+    cache: 'reload',
+  });
+  const previous = await caches.match(request, { ignoreVary: true });
+  if (previous?.ok) {
+    const digest = await crypto.subtle.digest(
+      'SHA-256',
+      await previous.clone().arrayBuffer(),
+    );
+    if (
+      'sha256-' + btoa(String.fromCharCode(...new Uint8Array(digest))) ===
+      integrity
+    ) {
+      await cache.put(request, previous);
+      return;
+    }
+  }
+  await cache.add(request);
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(shellCache);
-      await cache.addAll(
-        deskShell.paths.map(
-          (path) =>
-            new Request(new URL(path, scope), {
-              cache: path.startsWith('_astro/') ? 'force-cache' : 'reload',
-            }),
-        ),
+      const assets = deskShell.paths.filter(
+        (path) => path !== deskShell.catalog.path,
       );
+      await Promise.all([
+        installCatalog(
+          cache,
+          deskShell.catalog.path,
+          deskShell.catalog.integrity,
+        ),
+        cache.addAll(
+          assets.map(
+            (path) =>
+              new Request(new URL(path, scope), {
+                cache: path.startsWith('_astro/') ? 'force-cache' : 'reload',
+              }),
+          ),
+        ),
+      ]);
       await self.skipWaiting();
     })(),
   );

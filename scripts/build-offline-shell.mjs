@@ -35,7 +35,9 @@ export function offlineShell() {
         });
       },
       async 'astro:build:done'({ dir }) {
+        const catalog = { path: 'search/blog.v1.json', integrity: '' };
         const paths = new Set([
+          catalog.path,
           './',
           'blog/',
           'latest/',
@@ -58,6 +60,10 @@ export function offlineShell() {
             dir,
           );
           const bytes = await readFile(file);
+          if (path === catalog.path) {
+            catalog.integrity =
+              'sha256-' + createHash('sha256').update(bytes).digest('base64');
+          }
           if (path.endsWith('/')) {
             const pageUrl = new URL(path, publicRoot);
             for (const match of bytes
@@ -89,6 +95,7 @@ export function offlineShell() {
           'utf8',
         );
         const shell = {
+          catalog,
           revision: digest.digest('hex').slice(0, 16),
           paths: [...paths],
         };
