@@ -36,7 +36,8 @@ jobs:
         id: verify
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || (github.event_name == 'push' && !github.event.created && !github.event.deleted && github.event.before) || '' }}
-        run: pnpm verify
+        run: |
+          DESK_CHROME_PATH="$(command -v google-chrome || true)" pnpm verify
       - name: Upload review build
         if: github.event_name == 'pull_request' && steps.verify.outputs.scope != 'docs'
         uses: actions/upload-artifact@v7.0.2

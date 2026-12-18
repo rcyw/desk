@@ -1,5 +1,4 @@
 /* global document, location, DOMParser */
-import { existsSync } from 'node:fs';
 import { preview } from 'astro';
 import { chromium } from 'playwright';
 import config from '../astro.config.mjs';
@@ -124,11 +123,10 @@ export async function checkArticles(routes) {
   const origin = 'http://127.0.0.1:' + server.port;
   let browser;
   try {
-    // The Ubuntu runner already ships Chrome. Keep the content path free of WebKit downloads.
-    const installed = '/usr/bin/google-chrome';
-    browser = await chromium.launch(
-      existsSync(installed) ? { executablePath: installed } : {},
-    );
+    // CI can reuse the runner's Chrome. Local checks use Playwright's pinned Chromium.
+    browser = await chromium.launch({
+      executablePath: process.env.DESK_CHROME_PATH || undefined,
+    });
     const page = await browser.newPage({ serviceWorkers: 'block' });
     await page.route('**/*', (route) =>
       new URL(route.request().url()).origin === origin

@@ -116,7 +116,7 @@ function runChecks(scope, files, base, local) {
   }
   run('pnpm', 'check');
   run('pnpm', 'build');
-  if (!local && base && !existsSync('/usr/bin/google-chrome'))
+  if (!local && base && !process.env.DESK_CHROME_PATH)
     run('pnpm', 'exec', 'playwright', 'install', '--only-shell', 'chromium');
   if (base)
     run(

@@ -38,7 +38,7 @@ Use the content workflow to choose a writing guide, manage topics, and prepare e
 
 Format edited files with `pnpm exec prettier --write <file>`, then run `pnpm verify`. It selects checks from your changes and reports step timings locally and in the [CI](.github/workflows/ci.yml) run summary.
 
-For article checks, install Chromium with `pnpm exec playwright install --with-deps --only-shell chromium` if `/usr/bin/google-chrome` is unavailable. For full checks, append `webkit` to that command.
+For article checks, run `pnpm exec playwright install --only-shell chromium` once. For full checks, add `webkit` to the command. On Linux, add `--with-deps` if system libraries are missing.
 
 [Check selection](scripts/verify.mjs) · [Article checks and timings](docs/content-workflow.md#文章渲染检查与耗时)
 
