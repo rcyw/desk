@@ -4,6 +4,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { checkArticle } from './check-article-render.mjs';
 import { preview } from 'astro';
 import { chromium, devices, webkit } from 'playwright';
 
@@ -835,4 +836,42 @@ test('tapping the mobile desktop margin keeps the front window visible', async (
   assert.equal(await page.locator('.p9-window:visible').count(), 1);
   await page.getByRole('button', { name: 'Close Research' }).tap();
   await page.locator('[data-app-id="blog"]').waitFor();
+});
+
+test('article checks resolve local targets, decode images and catch broken markup', async (t) => {
+  const { page, root } = await previewPage(t, chromium, {});
+  const article = (body) =>
+    page.setContent(
+      `<!doctype html><html><body><h1 id="article-title">Title</h1><div class="article-prose">${body}</div></body></html>`,
+    );
+  await page.goto(root + 'blog/');
+  await page.route('**/desk/example/', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: '<h2 id="target">Example</h2>',
+    }),
+  );
+  await article(`<h2 id="test">Test</h2><a href="#test">jump</a>
+    <a href="../example/#target">related</a><img src="../favicon.svg" loading="lazy">
+    <a href="https://example.invalid/">outside</a>
+    <figure class="mermaid-diagram"><svg width="10" height="10"></svg></figure>`);
+  assert.equal(await checkArticle(page), 1);
+  await article(`<h3 id="jump">Skipped level</h3><h2 id="jump">Duplicate</h2>
+    <a href="#missing">bad anchor</a><a href="../example/#missing">other</a>
+    <a href="../unknown-page/">missing</a><img src="../missing.png">
+    <pre data-language="mermaid">bad diagram</pre><figure class="mermaid-diagram"></figure>`);
+  await assert.rejects(checkArticle(page, 100), (error) => {
+    for (const text of [
+      'Skipped level',
+      'Duplicate',
+      '#missing',
+      '../example/#missing',
+      'unknown-page',
+      'missing.png',
+      'bad diagram',
+      'empty Mermaid',
+    ])
+      assert.ok(error.message.includes(text), error.message);
+    return true;
+  });
 });

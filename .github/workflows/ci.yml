@@ -20,6 +20,8 @@ jobs:
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     steps:
+      - name: Start build timer
+        run: echo "BUILD_START=$(date +%s)" >> "$GITHUB_ENV"
       - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
@@ -34,7 +36,8 @@ jobs:
         id: verify
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || (github.event_name == 'push' && !github.event.created && !github.event.deleted && github.event.before) || '' }}
-        run: pnpm verify
+        run: |
+          DESK_CHROME_PATH="$(command -v google-chrome || true)" pnpm verify
       - name: Upload review build
         if: github.event_name == 'pull_request' && steps.verify.outputs.scope != 'docs'
         uses: actions/upload-artifact@v7.0.2
@@ -51,6 +54,11 @@ jobs:
         uses: actions/upload-pages-artifact@v5.0.0
         with:
           path: dist/
+
+      - name: Summarize build time
+        if: always() && env.BUILD_START != ''
+        run: |
+          echo "Build time including setup and uploads: $(( $(date +%s) - BUILD_START )) s" >> "$GITHUB_STEP_SUMMARY"
 
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

@@ -13,7 +13,7 @@ Desk is a standalone Astro site. Work from the repository root. [Local developme
 
 ## Verification and delivery
 
-- Format changed files and run `pnpm verify` before committing. It selects checks for content, documentation or the full site. Preview changed articles and their listing pages locally even when browser tests are skipped. [Verification](README.md#verification)
+- Format changed files and run `pnpm verify` before committing. It selects checks for content, documentation or the full site. Changed articles get a Chromium render check. Still preview the article and its listing pages locally for visual quality. Review step timings in the verification output or the Actions run summary. [Verification](README.md#verification)
 - Preserve meaningful line breaks.
 - Verify affected desktop and mobile views in light and dark modes after interface changes.
 - Use English by default for commit messages, pull request titles, and pull request descriptions.
