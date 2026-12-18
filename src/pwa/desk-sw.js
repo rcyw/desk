@@ -5,6 +5,12 @@ const shellCache = cachePrefix + 'shell-' + deskShell.revision;
 const pageCache = cachePrefix + 'pages-v2';
 const assetCache = cachePrefix + 'assets-v1';
 const offlinePath = new URL('offline.html', scope).href;
+const catalogs = new Map(
+  Object.entries(deskShell.catalogs).map(([path, integrity]) => [
+    new URL(path, scope).href,
+    integrity,
+  ]),
+);
 const shellAssets = new Set(
   deskShell.paths
     .filter((path) => !path.endsWith('/'))
@@ -13,18 +19,48 @@ const shellAssets = new Set(
 const pagePath =
   /^\/(?:$|(?:blog|latest|brief|papers|prompts|github|research)(?:\/|$))/;
 
+// A stable URL alone cannot tell us whether the previous shell's catalog is current.
+async function installCatalog(cache, url, integrity) {
+  const request = new Request(url, {
+    integrity,
+    cache: 'reload',
+  });
+  const previous = await caches.match(request, { ignoreVary: true });
+  // Only Blog ships with the launcher. Other catalogs follow the first visit.
+  if (!previous && url !== new URL('search/blog.v1.json', scope).href) return;
+  if (previous?.ok) {
+    const digest = await crypto.subtle.digest(
+      'SHA-256',
+      await previous.clone().arrayBuffer(),
+    );
+    if (
+      'sha256-' + btoa(String.fromCharCode(...new Uint8Array(digest))) ===
+      integrity
+    ) {
+      await cache.put(request, previous);
+      return;
+    }
+  }
+  await cache.add(request);
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(shellCache);
-      await cache.addAll(
-        deskShell.paths.map(
-          (path) =>
-            new Request(new URL(path, scope), {
-              cache: path.startsWith('_astro/') ? 'force-cache' : 'reload',
-            }),
+      await Promise.all([
+        ...Array.from(catalogs, ([url, integrity]) =>
+          installCatalog(cache, url, integrity),
         ),
-      );
+        cache.addAll(
+          deskShell.paths.map(
+            (path) =>
+              new Request(new URL(path, scope), {
+                cache: path.startsWith('_astro/') ? 'force-cache' : 'reload',
+              }),
+          ),
+        ),
+      ]);
       await self.skipWaiting();
     })(),
   );
@@ -95,6 +131,18 @@ async function readPage(event) {
   return response;
 }
 
+async function readCatalog(request) {
+  const cache = await caches.open(shellCache);
+  const cached = await cache.match(request, { ignoreVary: true });
+  if (cached) return cached;
+  const response = await fetch(request, {
+    integrity: catalogs.get(request.url),
+    cache: 'no-cache',
+  });
+  if (response.ok) await cache.put(request, response.clone());
+  return response;
+}
+
 async function readAsset(event) {
   const { request } = event;
   const cached = await caches
@@ -122,6 +170,8 @@ self.addEventListener('fetch', (event) => {
     (request.mode === 'navigate' || !request.destination)
   ) {
     event.respondWith(readPage(event));
+  } else if (catalogs.has(request.url)) {
+    event.respondWith(readCatalog(request));
   } else if (shellAssets.has(pathname) && !request.headers.has('range')) {
     // Static shell files have one representation, including for CORS font and module loads.
     event.respondWith(

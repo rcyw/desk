@@ -4,7 +4,7 @@ import type { BlogCatalog } from '../lib/blog';
 import type { EntryPage } from '../lib/pagination';
 
 interface Props {
-  page: EntryPage<unknown>;
+  page: EntryPage<BlogCatalog['posts'][number]>;
   catalog: BlogCatalog;
 }
 
@@ -15,9 +15,9 @@ const { page, catalog } = Astro.props;
   title={page.current > 1 ? `Blog · Page ${page.current}` : 'Blog'}
   pagination={page}
   listing={{
-    ...catalog,
+    posts: page.entries,
+    topics: catalog.topics,
     kind: 'post',
-    offset: (page.current - 1) * page.maxRows,
-    size: page.maxRows,
+    total: catalog.posts.length,
   }}
 />

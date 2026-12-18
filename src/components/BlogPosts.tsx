@@ -1,14 +1,5 @@
-import { highlightMatches, TopicLinks, type BlogListing } from './ListSearch';
+import { highlightMatches, TopicLinks } from './ListSearch';
 import type { BlogCatalog } from '../lib/blog';
-
-export function matchingPosts(
-  { posts, offset, size }: BlogListing,
-  needle: string,
-) {
-  return needle
-    ? posts.filter((post) => post.title.toLowerCase().includes(needle))
-    : posts.slice(offset, offset + size);
-}
 
 export function BlogPosts({
   posts,

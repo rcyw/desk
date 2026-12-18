@@ -7,7 +7,7 @@ import { projectHref } from '../lib/github';
 import { paperHref } from '../lib/papers';
 import { researchHref } from '../lib/research';
 import { deskApps } from '../lib/desk-apps';
-import { siteDay, type LatestEntry } from '../lib/latest';
+import { daysAgo, ranges, siteDay, type LatestEntry } from '../lib/latest';
 
 const sources = [
   ['posts', 'blog', postHref],
@@ -30,13 +30,21 @@ const lists = await Promise.all(
     }));
   }),
 );
+const today = siteDay().today;
 const entries = lists
   .flat()
   .sort((a, b) => b.date.localeCompare(a.date) || a.href.localeCompare(b.href));
+// The longest selectable range bounds the history needed by this page.
+const newest = entries.find((entry) => entry.date <= today)?.date ?? today;
+const start = daysAgo(newest, Math.max(...ranges) - 1);
 ---
 
 <SiteLayout
   app="latest"
   title="Latest"
-  listing={{ kind: 'item', today: siteDay().today, entries }}
+  listing={{
+    kind: 'item',
+    today,
+    entries: entries.filter((entry) => entry.date >= start),
+  }}
 />

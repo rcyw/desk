@@ -24,22 +24,12 @@ export async function getStaticPaths() {
     const projectTopics = definitions.filter(({ id }) => id !== topic?.id);
     const listing = {
       kind: 'project' as const,
-      scope: topic && { title: topic.data.title, lang: topic.data.lang },
-      entries: entries.map(({ id, data }) => ({
-        href: projectHref(id),
-        title: data.title,
-        lang: data.lang,
-        detail: data.description,
-        date: data.publishedAt,
-        topics: projectTopics
-          .filter((topic) => data.topics.some((ref) => ref.id === topic.id))
-          .map((topic) => ({
-            id: topic.id,
-            title: topic.data.title,
-            href: topicHref(topic),
-            lang: topic.data.lang,
-          })),
-      })),
+      scope: topic && {
+        id: topic.id,
+        title: topic.data.title,
+        lang: topic.data.lang,
+      },
+      total: entries.length,
     };
     return paginateEntries(entries, path).map((page) => ({
       params: { page: page.path.slice(base.length, -1) || undefined },

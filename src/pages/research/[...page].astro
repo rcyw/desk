@@ -14,13 +14,7 @@ export async function getStaticPaths() {
   const notes = await readResearchNotes();
   const listing = {
     kind: 'note' as const,
-    entries: notes.map(({ id, data }) => ({
-      href: researchHref(id),
-      title: data.title,
-      lang: data.lang,
-      detail: data.description,
-      date: data.archiveDate,
-    })),
+    total: notes.length,
   };
   return paginateEntries(notes, base).map((page) => ({
     params: { page: page.path.slice(base.length, -1) || undefined },

@@ -10,13 +10,7 @@ export const briefHref = (id: string) => sitePath(`/brief/${id}/`);
 export function briefListing(briefs: Brief[]) {
   return {
     kind: 'issue' as const,
-    entries: briefs.map(({ id, data }) => ({
-      href: briefHref(id),
-      title: data.title,
-      lang: data.lang,
-      detail: data.description,
-      date: id,
-    })),
+    total: briefs.length,
   };
 }
 

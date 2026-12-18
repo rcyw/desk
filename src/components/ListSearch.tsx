@@ -4,11 +4,10 @@ import type { BlogCatalog } from '../lib/blog';
 
 export type BlogListing = BlogCatalog & {
   kind: 'post';
-  offset: number;
-  size: number;
+  total: number;
 };
 
-interface SearchEntry {
+export interface SearchEntry {
   title: string;
   href: string;
   lang: string;
@@ -18,7 +17,7 @@ interface SearchEntry {
   source?: string;
 }
 
-type SearchScope = { title: string; lang: string };
+type SearchScope = { id: string; title: string; lang: string };
 
 export type Listing =
   | LatestListing
@@ -26,7 +25,7 @@ export type Listing =
   | {
       kind: 'project' | 'issue' | 'paper' | 'note';
       scope?: SearchScope;
-      entries: SearchEntry[];
+      total: number;
     };
 
 const magnifier = (
@@ -48,9 +47,7 @@ const magnifier = (
 
 export function ListSearch({
   listing,
-  total = listing.kind === 'post'
-    ? listing.posts.length
-    : listing.entries.length,
+  total = listing.kind === 'item' ? listing.entries.length : listing.total,
   label,
   query,
   onQuery,
