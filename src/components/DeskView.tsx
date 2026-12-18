@@ -93,7 +93,8 @@ export function DeskView({ page, active, shaded, onLaunch }: Props) {
       beforeSearch.current = saved.beforeSearch ?? 0;
       setQuery(saved.query);
     }
-    if (saved.keyboard) focusArticle.current = saved.article;
+    if (saved.keyboard)
+      focusArticle.current = saved.article + (saved.hash ?? '');
   }, [page.path, listing]);
 
   useLayoutEffect(() => {
@@ -107,7 +108,7 @@ export function DeskView({ page, active, shaded, onLaunch }: Props) {
           'a[data-astro-reload]',
         );
         [...links]
-          .find((link) => link.pathname === article)
+          .find((link) => link.pathname + link.hash === article)
           ?.focus({ preventScroll: true });
       });
       return () => cancelAnimationFrame(frame);
@@ -152,6 +153,7 @@ export function DeskView({ page, active, shaded, onLaunch }: Props) {
       leaveList({
         path: page.path,
         article: link.pathname,
+        hash: link.hash,
         days: latest ? days : undefined,
         top: content.current!.scrollTop,
         query,

@@ -41,7 +41,31 @@ function windowBounds(
   heightHint: number,
   app: DeskApp,
 ) {
-  const { width: limitWidth, xShift, cascade } = deskApps[app];
+  const { width: baseWidth, large, xShift, cascade } = deskApps[app];
+  function openingSize(
+    base: number,
+    available: number,
+    percent: number,
+    maximum: number,
+  ) {
+    if (viewport.width < 1280) return base;
+    return Math.max(
+      base,
+      Math.min(maximum, Math.round((available * percent) / 100)),
+    );
+  }
+  const limitWidth = openingSize(
+    baseWidth,
+    viewport.width,
+    large.widthPercent,
+    large.maxWidth,
+  );
+  const limitHeight = openingSize(
+    heightHint,
+    viewport.height,
+    large.heightPercent,
+    large.maxHeight,
+  );
   const wide = viewport.width >= 1100;
   const horizontalRoom = wide ? 176 : 132;
   const width = Math.min(
@@ -53,10 +77,14 @@ function windowBounds(
     1,
     viewport.height - menu - (viewport.stripHeight ?? 24) - 32 - cascade,
   );
-  const height = Math.min(heightHint, availableHeight);
+  const height = Math.min(limitHeight, availableHeight);
+  // On a tall desktop, keep a little more space below the window than above.
+  const free = availableHeight - height;
   const offset = Math.max(
     8,
-    Math.min(84, Math.round((availableHeight - height) / 2)),
+    viewport.width >= 1280
+      ? Math.round(free * 0.42)
+      : Math.min(84, Math.round(free / 2)),
   );
   return {
     x: Math.round((viewport.width - width) / 2 - xShift),

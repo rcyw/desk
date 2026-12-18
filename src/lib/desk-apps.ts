@@ -24,6 +24,12 @@ interface DeskAppConfig {
   icon: IconName;
   width: number;
   height: number;
+  large: {
+    widthPercent: number;
+    heightPercent: number;
+    maxWidth: number;
+    maxHeight: number;
+  };
   xShift: number;
   cascade: number;
 }
@@ -36,6 +42,12 @@ export const deskApps = {
     icon: 'latest',
     width: 912,
     height: 448,
+    large: {
+      widthPercent: 73,
+      heightPercent: 70,
+      maxWidth: 1200,
+      maxHeight: 680,
+    },
     xShift: 6,
     cascade: 22,
   },
@@ -46,6 +58,12 @@ export const deskApps = {
     icon: 'notes',
     width: 1064,
     height: 340,
+    large: {
+      widthPercent: 77,
+      heightPercent: 70,
+      maxWidth: 1240,
+      maxHeight: 560,
+    },
     xShift: 18,
     cascade: 0,
   },
@@ -56,6 +74,12 @@ export const deskApps = {
     icon: 'newspaper',
     width: 912,
     height: 380,
+    large: {
+      widthPercent: 69,
+      heightPercent: 65,
+      maxWidth: 1080,
+      maxHeight: 520,
+    },
     xShift: 6,
     cascade: 22,
   },
@@ -66,6 +90,12 @@ export const deskApps = {
     icon: 'papers',
     width: 912,
     height: 460,
+    large: {
+      widthPercent: 69,
+      heightPercent: 65,
+      maxWidth: 1080,
+      maxHeight: 520,
+    },
     xShift: -6,
     cascade: 44,
   },
@@ -76,6 +106,12 @@ export const deskApps = {
     icon: 'prompts',
     width: 880,
     height: 300,
+    large: {
+      widthPercent: 73,
+      heightPercent: 79,
+      maxWidth: 1160,
+      maxHeight: 748,
+    },
     xShift: 6,
     cascade: 66,
   },
@@ -86,6 +122,12 @@ export const deskApps = {
     icon: 'github',
     width: 960,
     height: 560,
+    large: {
+      widthPercent: 76,
+      heightPercent: 75,
+      maxWidth: 1200,
+      maxHeight: 800,
+    },
     xShift: -18,
     cascade: 88,
   },
@@ -96,6 +138,12 @@ export const deskApps = {
     icon: 'research',
     width: 912,
     height: 380,
+    large: {
+      widthPercent: 73,
+      heightPercent: 76,
+      maxWidth: 1160,
+      maxHeight: 624,
+    },
     xShift: -6,
     cascade: 44,
   },

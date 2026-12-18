@@ -4,6 +4,7 @@ interface Position {
   days?: RangeDays;
   path: string;
   article: string;
+  hash?: string;
   top: number;
   query: string;
   beforeSearch?: number;
