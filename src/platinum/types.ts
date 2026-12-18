@@ -7,6 +7,7 @@ export type IconName =
   | 'disk'
   | 'folder'
   | 'document'
+  | 'latest'
   | 'newspaper'
   | 'papers'
   | 'github'

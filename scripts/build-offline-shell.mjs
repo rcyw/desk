@@ -38,6 +38,7 @@ export function offlineShell() {
         const paths = new Set([
           './',
           'blog/',
+          'latest/',
           'offline.html',
           'manifest.webmanifest',
           'favicon.svg',

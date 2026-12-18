@@ -1,11 +1,17 @@
 ---
 import SiteLayout from '../../layouts/SiteLayout.astro';
-import { briefHref, briefName, readBriefs } from '../../lib/briefs';
+import {
+  briefHref,
+  briefListing,
+  briefName,
+  readBriefs,
+} from '../../lib/briefs';
 
-const [latest] = await readBriefs();
+const issues = await readBriefs();
+const [latest] = issues;
 ---
 
-<SiteLayout app="brief" title={briefName}>
+<SiteLayout app="brief" title={briefName} listing={briefListing(issues)}>
   {latest ? (
     <section class="brief-latest" lang={latest.data.lang}>
       <header class="brief-heading">

@@ -3,12 +3,13 @@ import { sitePath } from '../lib/site-path';
 import DeskSurface from '../components/DeskSurface.astro';
 import ReadingControls from '../components/ReadingControls.astro';
 import type { EntryPage } from '../lib/pagination';
-import type { Listing } from '../components/BlogPosts';
+import type { Listing } from '../components/ListSearch';
 import { deskApps } from '../lib/desk-apps';
 import { topicIndexes } from '../lib/topics';
 import type { DeskApp } from '../lib/desk-apps';
 import PageLayout from './PageLayout.astro';
 import '../styles/blog.css';
+import '../styles/latest.css';
 import '../styles/brief.css';
 
 interface Props {
@@ -52,6 +53,7 @@ function sectionLink(label: string, href: string, descendants = href): NavLink {
   return { label, href, current };
 }
 const links: Record<DeskApp, NavLink[]> = {
+  latest: [],
   blog: [
     sectionLink(
       'Posts',
@@ -62,7 +64,7 @@ const links: Record<DeskApp, NavLink[]> = {
   ],
   brief: [
     {
-      label: 'Latest',
+      label: 'Current',
       href: deskApps.brief.entryPath,
       current: pathname === deskApps.brief.entryPath ? 'page' : undefined,
     },

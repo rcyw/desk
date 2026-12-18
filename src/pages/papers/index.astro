@@ -6,7 +6,21 @@ import { paperHref, readPapers } from '../../lib/papers';
 const { papers } = await readPapers();
 ---
 
-<SiteLayout app="papers" title={papersName}>
+<SiteLayout
+  app="papers"
+  listing={{
+    kind: 'paper' as const,
+    entries: papers.map(({ id, data }) => ({
+      href: paperHref(id),
+      title: data.title,
+      lang: data.lang,
+      detail: data.paper.title,
+      date: data.publishedAt,
+      source: `${data.paper.source} · ${data.paper.version}`,
+    })),
+  }}
+  title={papersName}
+>
   <h1 class="visually-hidden">{papersName}</h1>
   {papers.length ? (
     <ol class="post-list" role="list">

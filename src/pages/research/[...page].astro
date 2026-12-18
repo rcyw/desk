@@ -1,4 +1,5 @@
 ---
+import type { Listing } from '../../components/ListSearch';
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import { deskApps, researchName } from '../../lib/desk-apps';
 import { paginateEntries, type EntryPage } from '../../lib/pagination';
@@ -10,13 +11,25 @@ import {
 
 export async function getStaticPaths() {
   const base = deskApps.research.entryPath;
-  return paginateEntries(await readResearchNotes(), base).map((page) => ({
+  const notes = await readResearchNotes();
+  const listing = {
+    kind: 'note' as const,
+    entries: notes.map(({ id, data }) => ({
+      href: researchHref(id),
+      title: data.title,
+      lang: data.lang,
+      detail: data.description,
+      date: data.archiveDate,
+    })),
+  };
+  return paginateEntries(notes, base).map((page) => ({
     params: { page: page.path.slice(base.length, -1) || undefined },
-    props: { page },
+    props: { listing, page },
   }));
 }
 
 interface Props {
+  listing: Listing;
   page: EntryPage<ResearchNote>;
 }
 
@@ -25,7 +38,12 @@ const title =
   page.current === 1 ? researchName : `${researchName} · Page ${page.current}`;
 ---
 
-<SiteLayout app="research" title={title} pagination={page}>
+<SiteLayout
+  app="research"
+  title={title}
+  pagination={page}
+  listing={Astro.props.listing}
+>
   <h1 class="visually-hidden">{researchName}</h1>
   {page.entries.length ? (
     <ol class="post-list" role="list">

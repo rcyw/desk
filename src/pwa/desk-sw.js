@@ -11,7 +11,7 @@ const shellAssets = new Set(
     .map((path) => new URL(path, scope).pathname),
 );
 const pagePath =
-  /^\/(?:$|(?:blog|brief|papers|prompts|github|research)(?:\/|$))/;
+  /^\/(?:$|(?:blog|latest|brief|papers|prompts|github|research)(?:\/|$))/;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

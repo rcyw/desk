@@ -1,4 +1,7 @@
+import type { RangeDays } from './latest';
+
 interface Position {
+  days?: RangeDays;
   path: string;
   article: string;
   top: number;

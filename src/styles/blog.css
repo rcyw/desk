@@ -24,7 +24,8 @@
   height: var(--blog-start-height) !important;
 }
 
-.p9-desktop[data-viewport-ready='false'] .p9-window[data-app-id='brief'] {
+.p9-desktop[data-viewport-ready='false']
+  .p9-window:is([data-app-id='brief'], [data-app-id='latest']) {
   --blog-limit-width: 912px;
   --blog-x-shift: 6px;
   --blog-cascade: 22px;
@@ -132,6 +133,7 @@
 }
 
 .blog-search label {
+  container: search-field / inline-size;
   position: relative;
   display: flex;
   align-items: center;
@@ -165,6 +167,24 @@
   opacity: 1;
 }
 
+.blog-search-total {
+  position: absolute;
+  right: 7px;
+  color: #666;
+  pointer-events: none;
+  font: 12px/17px var(--p9-font);
+}
+
+.blog-search input:not(:placeholder-shown) + .blog-search-total {
+  display: none;
+}
+
+@container search-field (width < 164px) {
+  .blog-search-total {
+    display: none;
+  }
+}
+
 @media (pointer: coarse) {
   .blog-search input {
     height: var(--surface-touch-height);
@@ -175,10 +195,13 @@
   }
 }
 
-@container blog (max-width: 340px) {
+@container blog (max-width: 380px) {
   .blog-toolbar:has(.blog-search) .surface-button.p9-button {
     padding-inline: 4px;
   }
+}
+
+@container search-field (width < 110px) {
   .blog-search label svg {
     display: none;
   }
@@ -188,29 +211,26 @@
 }
 
 @media (min-width: 600px) {
-  .blog-search + .blog-toolbar-actions {
+  .blog-toolbar-actions {
     display: none;
   }
 }
 
-/* Keep the search toggle on the right when the app links fit beside it. */
-@media (480px <= width < 600px) {
-  .blog-search {
-    order: 1;
-    flex-grow: 0;
-    margin-left: auto;
+@media (width < 600px) {
+  .blog-toolbar-actions {
+    flex-basis: 100%;
+    justify-content: space-between;
   }
-  .blog-search:has(input) {
-    flex-grow: 1;
-  }
-  .blog-search:has(input) + .blog-toolbar-actions {
-    display: none;
+}
+@media (max-width: 449px) {
+  .blog-toolbar .blog-toolbar-actions .blog-toolbar-link {
+    padding-inline: 1px;
   }
 }
 
-@media (max-width: 349px), (480px <= width < 524px) {
-  .blog-search + .blog-toolbar-actions .blog-toolbar-link {
-    padding-inline: 2px;
+@media (max-width: 379px) {
+  .blog-toolbar .blog-toolbar-actions .blog-toolbar-link {
+    font: 600 11px/17px var(--p9-body-font);
   }
 }
 
@@ -219,7 +239,7 @@
   display: none;
 }
 
-.blog-post-title mark {
+.blog-window[data-searching] mark {
   background: #ffe3a4;
   color: #232338;
 }
@@ -244,16 +264,6 @@
 
 .blog-toolbar .blog-toolbar-link:hover {
   text-decoration: underline;
-}
-
-.blog-toolbar .blog-mobile-app {
-  display: none;
-}
-
-@media (max-width: 599px) {
-  .blog-toolbar .blog-mobile-app {
-    display: inline-flex;
-  }
 }
 
 .blog-content {

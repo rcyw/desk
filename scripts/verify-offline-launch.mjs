@@ -93,6 +93,11 @@ for (const [name, browser, options] of [
     );
     await search.press('Escape');
     assert.equal(await search.isVisible(), false);
+    const latest = await reopened.goto(root + 'latest/');
+    assert.equal(latest.status(), 200);
+    await reopened
+      .getByRole('button', { name: '2 Days', pressed: true })
+      .waitFor();
     const missing = await reopened.goto(root + 'papers/');
     assert.equal(missing.status(), 503);
     assert.equal(await reopened.locator('h1').innerText(), 'Offline');
@@ -151,10 +156,15 @@ test('the open GitHub window keeps its project columns when switching to Blog', 
   };
   await columns();
 
+  const toolbar = page.getByRole('navigation', { name: 'GitHub navigation' });
+  assert.equal(
+    await toolbar.getByRole('link', { name: 'Blog', exact: true }).count(),
+    0,
+  );
   await page
-    .getByRole('navigation', { name: 'GitHub navigation' })
-    .getByRole('link', { name: 'Blog', exact: true })
-    .click();
+    .locator('.p9-desktop-icon')
+    .getByText('Blog', { exact: true })
+    .dblclick();
   await page.waitForURL(root + 'blog/');
   await page.locator('#main-content .blog-post-row').first().waitFor();
   await columns();
@@ -179,6 +189,130 @@ async function openDesk(t, options, path = '') {
   await page.locator('.p9-desktop[data-viewport-ready="true"]').waitFor();
   return { page, root };
 }
+
+test('mobile app navigation still opens Blog', async (t) => {
+  const { page, root } = await openDesk(t, devices['Pixel 7'], 'github/');
+  await page
+    .getByRole('navigation', { name: 'GitHub navigation' })
+    .getByRole('link', { name: 'Blog', exact: true })
+    .tap();
+  await page.waitForURL(root + 'blog/');
+  await page.getByRole('main', { name: 'Blog', exact: true }).waitFor();
+});
+
+test('Latest filters by calendar day and restores the selected range after reading', async (t) => {
+  const { page, root } = await previewPage(t, chromium, devices['Pixel 7']);
+  // Anchor the clock to an actual article, even if the site hasn't published recently.
+  await page.goto(root);
+  const first = page.locator('.blog-post-title').first();
+  const href = await first.getAttribute('href');
+  const title = await first.textContent();
+  await page.goto(new URL(href, root).href);
+  const dates = await page.locator('.article-header time').allTextContents();
+  const date = dates.at(-1);
+  const midnight = Date.parse(date + 'T00:00:00+08:00');
+  const day = 86_400_000;
+  await page.clock.install({ time: new Date(midnight + day * 2 - 60000) });
+  await page.goto(root);
+  await page.locator('.p9-desktop[data-viewport-ready="true"]').waitFor();
+  await page.getByRole('main', { name: 'Blog' }).waitFor();
+  await page.locator('[data-desk-app="latest"]').tap();
+  await page.waitForURL(root + 'latest/');
+  const app = page.locator('[data-app-id="latest"]');
+  await app.getByRole('button', { name: '2 Days', pressed: true }).waitFor();
+  const article = app.locator(`.latest-row[href="${href}"]`);
+  await article.waitFor();
+  assert.equal(
+    await article.locator('.latest-status').textContent(),
+    dates.length > 1 ? 'Updated' : 'New',
+  );
+  await page.clock.fastForward(61000);
+  await article.waitFor({ state: 'detached' });
+  await app.getByRole('button', { name: '7 Days' }).tap();
+  await article.waitFor();
+  await page.clock.fastForward(day * 5);
+  await article.waitFor({ state: 'detached' });
+  await app.getByRole('button', { name: '30 Days' }).tap();
+  const paths = await app
+    .locator('.latest-row')
+    .evaluateAll((links) => links.map((link) => link.pathname));
+  assert.equal(new Set(paths).size, paths.length);
+  await app.locator('.blog-search button').tap();
+  await app.getByRole('searchbox').fill(title);
+  await article.tap();
+  await page.locator('[data-back-to-list]').first().getByText('Latest').tap();
+  await page.waitForURL(root + 'latest/');
+  await app.getByRole('button', { name: '30 Days', pressed: true }).waitFor();
+  assert.equal(await app.getByRole('searchbox').inputValue(), title);
+  await article.waitFor();
+  await page.clock.setFixedTime(new Date('2100-01-01T00:00:00Z'));
+  await page.goto(root + 'latest/');
+  await page.getByRole('button', { name: 'Show 7 Days' }).tap();
+  await page.getByRole('button', { name: '7 Days', pressed: true }).waitFor();
+});
+
+test('app searches cover other pages, issue dates, paper titles and note summaries', async (t) => {
+  const { page, root } = await previewPage(t, chromium, devices['Pixel 7']);
+  async function visit(path) {
+    await page.goto(new URL(path, root).href);
+    await page.locator('.p9-desktop[data-viewport-ready="true"]').waitFor();
+  }
+  async function search(query, href, field = 'a[data-astro-reload]') {
+    const main = page.locator('.blog-content');
+    const original = await main.innerText();
+    await page.locator('.blog-search button').tap();
+    const input = page.getByRole('searchbox');
+    await input.fill(query.toLowerCase());
+    const result = main.locator('a[data-astro-reload]').first();
+    await main.locator(field).first().locator('mark').first().waitFor();
+    assert.equal(await result.getAttribute('href'), href);
+    assert.equal(await page.locator('.blog-pagination').isVisible(), false);
+    await input.fill('missing item 3bfd11');
+    await page.getByText('0 matches').waitFor();
+    await input.press('Escape');
+    assert.equal(await main.innerText(), original);
+  }
+
+  await visit('github/');
+  const first = page.locator('.post-preview').first();
+  const project = await first.locator('h2').innerText();
+  const link = await first.getAttribute('href');
+  const topicLink = page.locator('.project-meta a').first();
+  const topic = await topicLink.innerText();
+  const topicPath = await topicLink.getAttribute('href');
+  await visit('github/page/2/');
+  await search(project, link);
+  await search(topic, link, '.project-meta a');
+  await visit(topicPath);
+  await page.locator('.blog-search button').tap();
+  await page.getByRole('searchbox').fill(project);
+  await first.locator('mark').waitFor();
+  assert.equal(await page.locator('.blog-heading h1').innerText(), topic);
+  assert.equal(await first.getAttribute('href'), link);
+
+  await visit('brief/archive/');
+  const oldest = page.locator('.brief-months a').last();
+  await visit(await oldest.getAttribute('href'));
+  const date = await first.locator('time').innerText();
+  const issue = await first.getAttribute('href');
+  for (const path of ['brief/', 'brief/archive/']) {
+    await visit(path);
+    await search(date, issue);
+  }
+  await visit('papers/');
+  await search(
+    await first.locator('p').last().innerText(),
+    await first.getAttribute('href'),
+    '.post-preview p:last-child',
+  );
+  for (const path of ['papers/', 'research/']) {
+    await visit(path);
+    await search(
+      await first.locator('p').first().innerText(),
+      await first.getAttribute('href'),
+    );
+  }
+});
 
 test('Blog searches across pages, restores the list and keeps direct article links stable', async (t) => {
   const { page, root } = await openDesk(t, {
@@ -299,15 +433,24 @@ test('Blog restores keyboard focus to the article after reading', async (t) => {
 });
 
 test('opening search leaves the compact toolbar and list in place', async (t) => {
-  const { page } = await openDesk(t, devices['Pixel 7']);
+  const { page, root } = await previewPage(t, chromium, devices['Pixel 7']);
   const list = page.locator('.blog-content');
-  for (const width of [320, 390, 520, 1024]) {
+  for (const [path, width] of [
+    ['', 320],
+    ['', 390],
+    ['', 520],
+    ['', 1024],
+    ['papers/', 460],
+    ['research/', 470],
+    ['github/', 525],
+    ['brief/', 350],
+  ]) {
     await page.setViewportSize({ width, height: 680 });
-    await page.reload();
+    await page.goto(root + path);
     await page.locator('.p9-desktop[data-viewport-ready="true"]').waitFor();
     await page.evaluate(() => document.fonts.ready);
     const initial = await list.boundingBox();
-    await page.getByRole('button', { name: 'Search posts' }).tap();
+    await page.locator('.blog-search button').tap();
     await page.getByRole('searchbox').waitFor();
     assert.deepEqual(await list.boundingBox(), initial);
     await page.getByRole('button', { name: 'Close search' }).tap();

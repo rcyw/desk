@@ -38,6 +38,7 @@ const documentIcon =
     is:inline
     data-key={readingPositionKey}
     data-list={app.entryPath}
+    data-latest={deskApps.latest.entryPath}
     data-home={app === deskApps.blog ? sitePath('/') : undefined}
     set:html={returnLinks}
   ></script>
@@ -73,7 +74,8 @@ const documentIcon =
             href={app.entryPath}
             data-back-to-list
           >
-            <span aria-hidden="true">←</span> {app.label}
+            <span aria-hidden="true">←</span>{' '}
+            <span data-list-label>{app.label}</span>
           </a>
           {library === 'github' && (
             <a class="document-toolbar-link" href={topicIndexes.github}>
@@ -106,7 +108,8 @@ const documentIcon =
         <slot />
         <nav class="document-end" lang="en" aria-label="End of document">
           <a href={app.entryPath} data-back-to-list>
-            <span aria-hidden="true">←</span> {app.label}
+            <span aria-hidden="true">←</span>{' '}
+            <span data-list-label>{app.label}</span>
           </a>
           <a href="#document-top">
             Back to top <span aria-hidden="true">↑</span>

@@ -1,12 +1,14 @@
 ---
 import { sitePath } from '../../../lib/site-path';
 import SiteLayout from '../../../layouts/SiteLayout.astro';
-import { briefHref, readBriefs } from '../../../lib/briefs';
+import { briefHref, briefListing, readBriefs } from '../../../lib/briefs';
 import type { Brief } from '../../../lib/briefs';
 
 export async function getStaticPaths() {
   const byMonth = new Map<string, Brief[]>();
-  for (const brief of await readBriefs()) {
+  const briefs = await readBriefs();
+  const listing = briefListing(briefs);
+  for (const brief of briefs) {
     const month = brief.id.slice(0, 7);
     const issues = byMonth.get(month);
     if (issues) issues.push(brief);
@@ -16,16 +18,22 @@ export async function getStaticPaths() {
   return [
     {
       params: { month: undefined },
-      props: { months, month: months[0], issues: byMonth.get(months[0]) ?? [] },
+      props: {
+        listing,
+        months,
+        month: months[0],
+        issues: byMonth.get(months[0]) ?? [],
+      },
     },
     ...[...byMonth].map(([month, issues]) => ({
       params: { month },
-      props: { months, month, issues },
+      props: { listing, months, month, issues },
     })),
   ];
 }
 
 interface Props {
+  listing: ReturnType<typeof briefListing>;
   months: string[];
   month: string | undefined;
   issues: Brief[];
@@ -40,7 +48,11 @@ const monthSteps = [
 ] as const;
 ---
 
-<SiteLayout app="brief" title={`${title} · AI Brief`}>
+<SiteLayout
+  app="brief"
+  listing={Astro.props.listing}
+  title={`${title} · AI Brief`}
+>
   <section aria-labelledby="brief-archive-heading">
     <header class="brief-archive-heading" lang="en">
       <h1 id="brief-archive-heading">
