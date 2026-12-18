@@ -3,7 +3,7 @@ title: 工程审查与交付
 description: 走查项目与页面，审查 Git 历史、状态机、PR 和 CI，处理缺陷、完成交付与复盘。
 lang: zh-CN
 publishedAt: '2026-11-24'
-updatedAt: '2026-11-29'
+updatedAt: '2026-12-18'
 sources:
   - label: Khazix · X 原帖
     url: https://x.com/Khazix0918/status/2122268349707219333
@@ -77,6 +77,21 @@ Slowness is a bug. Never mistake patience for progress. When a workflow drags, s
 
 来源 [Voxyz · 修复工作流瓶颈](https://x.com/Voxyz_ai/status/2126692590598627611)
 
+## 改写版：验证工作流提速效果
+
+```text
+工作流运行缓慢时，记录耗时，找出并修复瓶颈。用相同的输入在相同环境下重跑，对比修复前后的耗时，确认输出仍然正确。把可复用的发现记在项目笔记里。
+```
+
+<details class="prompt-language" lang="en">
+<summary>English</summary>
+
+```text
+When a workflow runs slowly, record its runtime, identify the bottleneck and fix it. Rerun it with the same inputs in the same environment. Compare runtimes before and after the fix and verify that the output is still correct. Record reusable findings in the project notes.
+```
+
+</details>
+
 ## 复盘缺陷、返工和回滚
 
 ```text
@@ -84,6 +99,12 @@ Slowness is a bug. Never mistake patience for progress. When a workflow drags, s
 ```
 
 来源 [Khazix · X 原帖](https://x.com/Khazix0918/status/2122268349707219333)
+
+## 改写版：用历史案例检验预防措施
+
+```text
+复盘最近 XX 时间内的缺陷、返工、回滚和重复修改，找出共同根因。针对可以预防的问题，制定项目规则、编写自动化检查或建立 Skill。为每项新增措施选取至少一个历史案例，重现当时的条件，验证它能否发现或阻止同类问题。
+```
 
 ## 状态机猎人
 
@@ -101,6 +122,21 @@ Find all of the implicit state machines in my app. Make the best decision that w
 </details>
 
 来源 [Voxyz · X 原帖](https://x.com/Voxyz_ai/status/2122011755240984607)
+
+## 改写版：验证状态转换
+
+```text
+找出应用中所有的隐式状态机，改进用户、开发者和代理的使用体验。为受影响的状态转换编写并运行测试，确认原有的合法操作仍能成功、非法转换会被拒绝、出错后能恢复到预期状态。
+```
+
+<details class="prompt-language" lang="en">
+<summary>English</summary>
+
+```text
+Find all implicit state machines in my app and improve the experience for users, developers and agents. Write and run tests for the affected transitions. Verify that existing valid actions still succeed, invalid transitions are rejected and error recovery returns the app to the expected state.
+```
+
+</details>
 
 ## 错误分类员
 
