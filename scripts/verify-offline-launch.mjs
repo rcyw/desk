@@ -131,6 +131,7 @@ test('visited sections can search offline without installing every catalog at la
     ['github', 'github/page/2/'],
     ['brief', 'brief/archive/'],
     ['papers', 'papers/'],
+    ['prompts', 'prompts/'],
   ]) {
     const url = root + 'search/' + app + '.v1.json';
     assert.equal(
@@ -160,6 +161,15 @@ test('visited sections can search offline without installing every catalog at la
       await page.locator('.post-preview').first().getAttribute('href'),
       entry.href,
     );
+    if (entry.sections?.length) {
+      const section = entry.sections[0];
+      await page.getByRole('searchbox').fill(section.title);
+      await page
+        .locator('.prompt-matches a')
+        .filter({ hasText: section.title })
+        .first()
+        .waitFor();
+    }
   }
 });
 
@@ -368,6 +378,41 @@ test('app searches cover other pages, issue dates, paper titles and note summari
       await first.getAttribute('href'),
     );
   }
+});
+
+test('Prompts links to matching sections and restores the selected link on return', async (t) => {
+  const { page, root } = await openDesk(
+    t,
+    { viewport: { width: 1456, height: 861 } },
+    'prompts/',
+  );
+  await page.getByRole('button', { name: 'Search prompts' }).click();
+  const input = page.getByRole('searchbox');
+  const { entries } = await (
+    await fetch(root + 'search/prompts.v1.json')
+  ).json();
+  const entry = entries.find((entry) => entry.sections.length > 1);
+  const { title, slug } = entry.sections[0];
+  await input.fill(title);
+  const section = page
+    .locator('.prompt-matches a')
+    .filter({ hasText: title })
+    .first();
+  await section.press('Enter');
+  await page.waitForURL(
+    (url) =>
+      url.pathname === entry.href &&
+      decodeURIComponent(url.hash) === '#' + slug,
+  );
+  const heading = page.locator('article :target');
+  await heading.waitFor();
+  assert.equal(await heading.innerText(), title);
+  await page.goBack();
+  await page.waitForURL(root + 'prompts/');
+  await page.locator('.prompt-matches a:focus').waitFor();
+  assert.equal(await input.inputValue(), title);
+  await input.press('Escape');
+  assert.equal(await input.isVisible(), false);
 });
 
 test('Blog searches across pages, restores the list and keeps direct article links stable', async (t) => {

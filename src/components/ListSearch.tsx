@@ -15,6 +15,7 @@ export interface SearchEntry {
   date: string;
   topics?: BlogCatalog['topics'];
   source?: string;
+  sections?: { title: string; slug: string }[];
 }
 
 type SearchScope = { id: string; title: string; lang: string };
@@ -23,7 +24,7 @@ export type Listing =
   | LatestListing
   | BlogListing
   | {
-      kind: 'project' | 'issue' | 'paper' | 'note';
+      kind: 'project' | 'issue' | 'paper' | 'note' | 'prompt';
       scope?: SearchScope;
       total: number;
     };
@@ -158,12 +159,22 @@ export function TopicLinks({
 }
 
 export function matchingEntries(entries: SearchEntry[], needle: string) {
-  return entries.filter(
-    ({ title, detail, date, source, topics }) =>
-      [title, detail, date, source].some((value) =>
-        value?.toLowerCase().includes(needle),
-      ) || topics?.some((topic) => topic.title.toLowerCase().includes(needle)),
-  );
+  const matches = (value?: string) => value?.toLowerCase().includes(needle);
+  const results: SearchEntry[] = [];
+  for (const entry of entries) {
+    const { title, detail, date, source, topics, sections } = entry;
+    const matchedSections = sections?.filter((section) =>
+      matches(section.title),
+    );
+    if (
+      matchedSections?.length ||
+      [title, detail, date, source].some(matches) ||
+      topics?.some((topic) => matches(topic.title))
+    ) {
+      results.push(sections ? { ...entry, sections: matchedSections } : entry);
+    }
+  }
+  return results;
 }
 
 export function SearchResults({
@@ -187,7 +198,7 @@ export function SearchResults({
       {entries.length ? (
         <ol className="post-list" role="list">
           {entries.map(
-            ({ title, href, lang, detail, date, topics, source }) => {
+            ({ title, href, lang, detail, date, topics, source, sections }) => {
               const time = (
                 <time dateTime={date}>{highlightMatches(date, needle)}</time>
               );
@@ -205,6 +216,17 @@ export function SearchResults({
                     </div>
                     {!topics && time}
                   </a>
+                  {!!sections?.length && (
+                    <ul className="prompt-matches" lang={lang}>
+                      {sections.map(({ title, slug }) => (
+                        <li key={slug}>
+                          <a href={href + '#' + slug} data-astro-reload="">
+                            {highlightMatches(title, needle)}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                   {topics && (
                     <div className="project-meta">
                       <TopicLinks topics={topics} needle={needle} />

@@ -345,6 +345,23 @@
   outline-offset: -1px;
 }
 
+.prompt-matches {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  border-inline-start: 2px solid var(--reading-rule);
+}
+.post-list .prompt-matches li {
+  border: 0;
+}
+.prompt-matches a {
+  display: block;
+  padding: 5px 10px;
+  color: var(--reading-link);
+  overflow-wrap: anywhere;
+  text-underline-offset: 0.18em;
+}
+
 .topic-preview {
   grid-template-areas: 'title meta' 'description .';
   row-gap: 0;

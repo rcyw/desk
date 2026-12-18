@@ -9,6 +9,7 @@ const catalogs = {
   issue: 'brief',
   paper: 'papers',
   note: 'research',
+  prompt: 'prompts',
 } as const;
 type Kind = keyof typeof catalogs;
 type Catalog = BlogCatalog | { entries: SearchEntry[] };
