@@ -16,7 +16,6 @@ export interface DeskPage {
   app: DeskApp;
   path: string;
   height: number;
-  mainId: string;
   html: string;
   views: string;
   footer: string;
@@ -31,8 +30,8 @@ interface Props {
 }
 
 export function DeskView({ page, active, shaded, onLaunch }: Props) {
-  const { listing, app, mainId } = page;
-  const { label } = deskApps[app];
+  const { listing, app } = page;
+  const { label, mainId } = deskApps[app];
   const content = useRef<HTMLDivElement>(null);
   const position = useRef(0);
   const beforeSearch = useRef(0);

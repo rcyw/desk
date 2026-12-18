@@ -6,17 +6,15 @@ import type { Listing } from './ListSearch';
 interface Props {
   app: DeskApp;
   height: number;
-  mainId: string;
   listing?: Listing;
 }
 
 // Pass the rendered page as a prop so Astro can update the persisted island.
-const { app, height, mainId, listing } = Astro.props;
+const { app, height, listing } = Astro.props;
 const page = {
   app,
   path: Astro.url.pathname,
   height,
-  mainId,
   listing,
   views: await Astro.slots.render('views'),
   footer: await Astro.slots.render('footer'),
