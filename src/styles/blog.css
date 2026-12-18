@@ -1,19 +1,29 @@
 /* Match the static window to the measured desktop geometry. */
 .p9-desktop[data-viewport-ready='false'] .p9-window[data-app-id] {
   --blog-limit-width: var(--desk-opening-width);
-  --blog-start-width: min(var(--blog-limit-width), calc(100% - 176px));
+  --blog-horizontal-room: 176px;
+  --blog-icon-inset: 100px;
+  --blog-start-width: min(
+    var(--blog-limit-width),
+    100% - var(--blog-horizontal-room),
+    max(360px, 100% - var(--blog-icon-inset) - 8px)
+  );
   --blog-room: calc(
     100dvh - var(--p9-menubar-height) - var(--p9-control-strip-height) - 32px -
       var(--blog-cascade)
   );
-  --blog-start-height: min(var(--desk-opening-height), var(--blog-room));
+  --blog-start-height: min(
+    var(--blog-room),
+    max(var(--desk-opening-height), var(--desk-large-height))
+  );
   --blog-offset: clamp(
     8px,
     calc((var(--blog-room) - var(--blog-start-height)) / 2),
     84px
   );
-  left: calc(
-    (100% - var(--blog-start-width)) / 2 - var(--blog-x-shift)
+  left: min(
+    (100% - var(--blog-start-width)) / 2 - var(--blog-x-shift),
+    max(4px, 100% - var(--blog-start-width) - var(--blog-icon-inset) - 4px)
   ) !important;
   top: calc(
     var(--p9-menubar-height) + var(--blog-offset) + var(--blog-cascade)
@@ -29,10 +39,6 @@
       calc((var(--blog-room) - var(--blog-start-height)) * 0.42)
     );
     --blog-limit-width: max(var(--desk-opening-width), var(--desk-large-width));
-    --blog-start-height: min(
-      var(--blog-room),
-      max(var(--desk-opening-height), var(--desk-large-height))
-    );
   }
 }
 
@@ -43,7 +49,20 @@
 
 @media (max-width: 1099px) {
   .p9-desktop[data-viewport-ready='false'] .p9-window[data-app-id] {
-    --blog-start-width: min(var(--blog-limit-width), calc(100% - 132px));
+    --blog-horizontal-room: 132px;
+  }
+}
+
+/* Match initialIconPosition when fewer than seven icon rows fit. */
+@media (height < 592px), (pointer: coarse) and (height < 602px) {
+  .p9-desktop[data-viewport-ready='false'] .p9-window[data-app-id] {
+    --blog-icon-inset: 194px;
+  }
+}
+
+@media (height < 370px), (pointer: coarse) and (height < 380px) {
+  .p9-desktop[data-viewport-ready='false'] .p9-window[data-app-id] {
+    --blog-icon-inset: 288px;
   }
 }
 

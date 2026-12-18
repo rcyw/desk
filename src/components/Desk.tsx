@@ -12,6 +12,7 @@ import {
 import { deskAppIds, deskApps, deskSections, siteName } from '../lib/desk-apps';
 import type { DeskApp } from '../lib/desk-apps';
 import { Desktop } from '../platinum';
+import { initialIconPosition } from '../platinum/model';
 import type {
   AppDefinition,
   AppWindowProps,
@@ -48,29 +49,33 @@ function windowBounds(
     percent: number,
     maximum: number,
   ) {
-    if (viewport.width < 1280) return base;
     return Math.max(
       base,
       Math.min(maximum, Math.round((available * percent) / 100)),
     );
   }
-  const limitWidth = openingSize(
-    baseWidth,
-    viewport.width,
-    large.widthPercent,
-    large.maxWidth,
-  );
+  const limitWidth =
+    viewport.width < 1280
+      ? baseWidth
+      : openingSize(
+          baseWidth,
+          viewport.width,
+          large.widthPercent,
+          large.maxWidth,
+        );
   const limitHeight = openingSize(
     heightHint,
     viewport.height,
     large.heightPercent,
     large.maxHeight,
   );
-  const wide = viewport.width >= 1100;
-  const horizontalRoom = wide ? 176 : 132;
+  // Icons fill columns from right to left. Leave a gap on both sides.
+  const iconEdge = initialIconPosition(deskAppIds.length - 1, viewport).x;
+  const horizontalRoom = viewport.width >= 1100 ? 176 : 132;
   const width = Math.min(
     limitWidth,
-    Math.max(1, viewport.width - horizontalRoom),
+    viewport.width - horizontalRoom,
+    Math.max(360, iconEdge - 8),
   );
   const menu = viewport.menuHeight ?? 20;
   const availableHeight = Math.max(
@@ -87,7 +92,10 @@ function windowBounds(
       : Math.min(84, Math.round(free / 2)),
   );
   return {
-    x: Math.round((viewport.width - width) / 2 - xShift),
+    x: Math.min(
+      Math.round((viewport.width - width) / 2 - xShift),
+      Math.max(4, iconEdge - width - 4),
+    ),
     y: menu + offset + cascade,
     width,
     height,

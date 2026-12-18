@@ -380,6 +380,30 @@ test('app searches cover other pages, issue dates, paper titles and note summari
   }
 });
 
+test('desktop windows use available height and clear wrapped icon columns', async (t) => {
+  const { page, root } = await previewPage(t, chromium, {});
+  for (const height of [854, 480]) {
+    await page.setViewportSize({ width: 805, height });
+    for (const app of [
+      'latest',
+      'blog',
+      'brief',
+      'papers',
+      'prompts',
+      'github',
+      'research',
+    ]) {
+      await page.goto(root + app + '/');
+      await page.locator('.p9-desktop[data-viewport-ready="true"]').waitFor();
+      const bounds = await page.locator('.p9-window').boundingBox();
+      const icon = await page.locator('.p9-desktop-icon').last().boundingBox();
+      assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= icon.x, app);
+      assert.ok(bounds.height >= height * 0.6, app);
+      assert.ok(bounds.y >= 20 && bounds.y + bounds.height <= height - 24, app);
+    }
+  }
+});
+
 test('large desktop windows grow within the available space and keep the icon column clear', async (t) => {
   const { page, root } = await previewPage(t, chromium, {});
   for (const app of ['blog', 'latest', 'prompts']) {
