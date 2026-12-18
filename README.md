@@ -36,17 +36,17 @@ Use the content workflow to choose a writing guide, manage topics, and prepare e
 
 ## Verification
 
-Format changed files with `pnpm exec prettier --write <file>`, then run these checks before committing.
+Format edited files with `pnpm exec prettier --write <file>`, then run `pnpm verify` from the repository root. It compares the working tree, including untracked files, with the merge base of `origin/main` and `HEAD`. Pass another base with `pnpm verify <ref>` if needed. The command prints the selected scope.
 
-```sh
-pnpm format:check
-pnpm lint
-pnpm check
-pnpm build
-pnpm test
-pnpm exec playwright install --with-deps --only-shell chromium webkit
-pnpm test:pwa
-```
+| Changes | Checks |
+| --- | --- |
+| Only Markdown under `content/` and images in its `assets/` directories | Changed Markdown formatting, Astro checks, production build, publication routes and their tests |
+| Only `README.md`, `AGENTS.md` or Markdown under `docs/` | Changed Markdown formatting |
+| Mixed, unknown or empty changes | Full formatting, lint, Astro checks, production build, publication routes, all Node and PWA tests |
+
+Before your first full local run, install browsers with `pnpm exec playwright install --with-deps --only-shell chromium webkit`. Preview edited articles separately to check diagrams, images and links.
+
+[CI](.github/workflows/ci.yml) uses the same [verification script](scripts/verify.mjs) for ready pull requests. Drafts wait until ready for review. Content and full builds produce a review artifact. Pushes to `main` and manual runs always use full verification. The publication route check needs a comparison base and runs on PRs and updates to an existing branch. Only successful builds on `main` deploy.
 
 ## License
 

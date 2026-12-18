@@ -54,8 +54,12 @@ function fixture(t) {
       );
       return git('rev-parse', 'HEAD');
     },
-    check(base) {
-      const result = spawnSync(process.execPath, [script, base], options);
+    check(base, ...args) {
+      const result = spawnSync(
+        process.execPath,
+        [script, base, ...args],
+        options,
+      );
       assert.ifError(result.error);
       return result;
     },
@@ -272,4 +276,15 @@ test('a deletion and Markdown assets remain outside the publication gate', (t) =
   repo.commit();
   const result = repo.check(base);
   assert.equal(result.status, 0, result.stderr);
+});
+
+test('local verification includes untracked posts without changing the committed check', (t) => {
+  const repo = fixture(t);
+  repo.write('README.md', '# Desk\n');
+  const base = repo.commit();
+  repo.write('content/blog/new.md', '# New\n');
+  assert.equal(repo.check(base).status, 0);
+  assert.equal(repo.check(base, '--worktree').status, 1);
+  repo.write('dist/blog/new/index.html', 'new');
+  assert.equal(repo.check(base, '--worktree').status, 0);
 });

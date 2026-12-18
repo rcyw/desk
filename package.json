@@ -10,6 +10,7 @@
   },
   "scripts": {
     "dev": "astro dev",
+    "verify": "node scripts/verify.mjs",
     "content:move": "node scripts/move-post.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

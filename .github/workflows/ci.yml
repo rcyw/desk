@@ -17,6 +17,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
@@ -29,21 +30,13 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm format:check
-      - run: pnpm lint
-      - run: pnpm check
-      - run: pnpm build
-      - run: pnpm test
-      - run: pnpm exec playwright install --with-deps --only-shell chromium webkit
-      - run: pnpm test:pwa
-      - name: Check that changed content has published pages
-        if: >-
-          github.event_name == 'pull_request' || (github.event_name == 'push' && !github.event.created && !github.event.deleted)
+      - name: Verify changes
+        id: verify
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: node scripts/check-published-content.mjs "$BASE_SHA"
+          BASE_SHA: ${{ github.event.pull_request.base.sha || (github.event_name == 'push' && !github.event.created && !github.event.deleted && github.event.before) || '' }}
+        run: pnpm verify
       - name: Upload review build
-        if: github.event_name == 'pull_request' && !github.event.pull_request.draft
+        if: github.event_name == 'pull_request' && steps.verify.outputs.scope != 'docs'
         uses: actions/upload-artifact@v7.0.2
         with:
           name: desk-preview
@@ -51,6 +44,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
       - name: Record the deployed revision
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         run: git rev-parse HEAD > dist/desk-revision.txt
       - name: Upload Pages build
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

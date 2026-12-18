@@ -10,6 +10,7 @@ import {
 const base = process.argv[2];
 if (!base) throw new Error('Pass the Git base revision to check.');
 
+const worktree = process.argv[3] === '--worktree';
 const changes = execFileSync(
   'git',
   [
@@ -19,11 +20,24 @@ const changes = execFileSync(
     '--find-renames',
     '-z',
     base,
-    'HEAD',
+    ...(worktree ? [] : ['HEAD']),
     '--',
   ],
   { encoding: 'utf8' },
 ).split('\0');
+
+// git diff omits new files until staged. Include them in local previews.
+if (worktree) {
+  const untracked = execFileSync(
+    'git',
+    ['ls-files', '--others', '--exclude-standard', '-z', '--', 'content'],
+    { encoding: 'utf8' },
+  );
+  for (const file of untracked.split('\0').filter(Boolean)) {
+    const route = contentRoute(file);
+    if (route) checkPage(file, route, 'This new entry has no published page.');
+  }
+}
 
 function contentRoute(file) {
   const [folder, collection, ...parts] = file.split('/');
