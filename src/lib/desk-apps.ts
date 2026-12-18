@@ -1,4 +1,5 @@
 import { sitePath } from './site-path';
+import { topicIndexes } from './topics';
 import type { IconName } from '../platinum/types';
 
 export const siteName = 'Wayne’s Desk';
@@ -99,3 +100,26 @@ export const deskApps = {
     cascade: 44,
   },
 } as const satisfies Record<DeskApp, DeskAppConfig>;
+
+interface DeskSection {
+  label: string;
+  menuLabel?: string;
+  // Omit href for the app's main list, including its paginated views.
+  href?: string;
+}
+
+export const deskSections: Record<DeskApp, DeskSection[]> = {
+  latest: [],
+  blog: [{ label: 'Posts' }, { label: 'Topics', href: topicIndexes.blog }],
+  brief: [
+    { label: 'Current', menuLabel: 'Latest Issue' },
+    { label: 'Archive', href: sitePath('/brief/archive/') },
+  ],
+  papers: [{ label: 'Library' }],
+  prompts: [{ label: 'Library' }],
+  github: [
+    { label: 'Projects' },
+    { label: 'Topics', href: topicIndexes.github },
+  ],
+  research: [{ label: 'Notes' }],
+};

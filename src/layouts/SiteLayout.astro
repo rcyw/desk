@@ -1,12 +1,9 @@
 ---
-import { sitePath } from '../lib/site-path';
 import DeskSurface from '../components/DeskSurface.astro';
 import ReadingControls from '../components/ReadingControls.astro';
 import type { EntryPage } from '../lib/pagination';
 import type { Listing } from '../components/ListSearch';
-import { deskApps } from '../lib/desk-apps';
-import { topicIndexes } from '../lib/topics';
-import type { DeskApp } from '../lib/desk-apps';
+import { deskApps, deskSections, type DeskApp } from '../lib/desk-apps';
 import PageLayout from './PageLayout.astro';
 import '../styles/blog.css';
 import '../styles/latest.css';
@@ -30,70 +27,18 @@ const {
   listing,
 } = Astro.props;
 const pathname = pagination?.path ?? Astro.url.pathname;
-const { mainId, height } = deskApps[app];
-const home = pathname === deskApps.blog.entryPath;
-const homeArchive = pathname.startsWith(`${deskApps.blog.entryPath}page/`);
+const { entryPath, mainId, height } = deskApps[app];
+const mainList =
+  pathname === entryPath || pathname.startsWith(`${entryPath}page/`);
 const desktopHeight =
   app === 'blog'
     ? Math.max(height, Math.min(560, 200 + 40 * (pagination?.maxRows ?? 4))) -
-      (home || homeArchive ? 48 : 0)
+      (mainList ? 48 : 0)
     : height;
-type NavLink = {
-  label: string;
-  href: string;
-  current?: 'page' | 'location';
-};
-function sectionLink(label: string, href: string, descendants = href): NavLink {
-  const current =
-    pathname === href
-      ? 'page'
-      : pathname.startsWith(descendants)
-        ? 'location'
-        : undefined;
-  return { label, href, current };
+function currentSection(href?: string) {
+  if (pathname === (href ?? entryPath)) return 'page';
+  if (href ? pathname.startsWith(href) : mainList) return 'location';
 }
-const links: Record<DeskApp, NavLink[]> = {
-  latest: [],
-  blog: [
-    sectionLink(
-      'Posts',
-      deskApps.blog.entryPath,
-      `${deskApps.blog.entryPath}page/`,
-    ),
-    sectionLink('Topics', topicIndexes.blog),
-  ],
-  brief: [
-    {
-      label: 'Current',
-      href: deskApps.brief.entryPath,
-      current: pathname === deskApps.brief.entryPath ? 'page' : undefined,
-    },
-    sectionLink('Archive', sitePath('/brief/archive/')),
-  ],
-  papers: [
-    {
-      label: 'Library',
-      href: deskApps.papers.entryPath,
-      current: pathname === deskApps.papers.entryPath ? 'page' : undefined,
-    },
-  ],
-  prompts: [
-    {
-      label: 'Library',
-      href: deskApps.prompts.entryPath,
-      current: pathname === deskApps.prompts.entryPath ? 'page' : undefined,
-    },
-  ],
-  github: [
-    sectionLink(
-      'Projects',
-      deskApps.github.entryPath,
-      `${deskApps.github.entryPath}page/`,
-    ),
-    sectionLink('Topics', topicIndexes.github),
-  ],
-  research: [sectionLink('Notes', deskApps.research.entryPath)],
-};
 ---
 
 <PageLayout
@@ -105,15 +50,14 @@ const links: Record<DeskApp, NavLink[]> = {
   robots={robots}
   mainId={mainId}
 >
-  <DeskSurface
-    app={app}
-    height={desktopHeight}
-    mainId={mainId}
-    listing={listing}
-  >
+  <DeskSurface app={app} height={desktopHeight} listing={listing}>
     <Fragment slot="views">
-      {links[app].map(({ label, href, current }) => (
-        <a class="p9-button surface-button" href={href} aria-current={current}>
+      {deskSections[app].map(({ label, href }) => (
+        <a
+          class="p9-button surface-button"
+          href={href ?? entryPath}
+          aria-current={currentSection(href)}
+        >
           {label}
         </a>
       ))}

@@ -9,9 +9,8 @@ import {
   useRef,
   useState,
 } from 'react';
-import { deskAppIds, deskApps, siteName } from '../lib/desk-apps';
+import { deskAppIds, deskApps, deskSections, siteName } from '../lib/desk-apps';
 import type { DeskApp } from '../lib/desk-apps';
-import { topicIndexes } from '../lib/topics';
 import { Desktop } from '../platinum';
 import type {
   AppDefinition,
@@ -137,7 +136,7 @@ export function Desk({ page }: { page: DeskPage }) {
   }
 
   const activatePage = useCallback((target: DeskPage) => {
-    pendingFocus.current = target.mainId;
+    pendingFocus.current = deskApps[target.app].mainId;
     desktop.current?.openApp(target.app);
   }, []);
 
@@ -193,27 +192,6 @@ export function Desk({ page }: { page: DeskPage }) {
   }, [activatePage, page]);
 
   const apps = useMemo<AppDefinition[]>(() => {
-    const destinations = {
-      latest: [],
-      blog: [
-        { label: 'Posts', action: () => openApplication('blog') },
-        { label: 'Topics', action: () => navigate(topicIndexes.blog) },
-      ],
-      brief: [
-        { label: 'Latest Issue', action: () => openApplication('brief') },
-        {
-          label: 'Archive',
-          action: () => navigate(sitePath('/brief/archive/')),
-        },
-      ],
-      papers: [{ label: 'Library', action: () => openApplication('papers') }],
-      prompts: [{ label: 'Library', action: () => openApplication('prompts') }],
-      github: [
-        { label: 'Projects', action: () => openApplication('github') },
-        { label: 'Topics', action: () => navigate(topicIndexes.github) },
-      ],
-      research: [{ label: 'Notes', action: () => openApplication('research') }],
-    };
     return deskAppIds.map((app) => ({
       id: app,
       title: deskApps[app].label,
@@ -232,7 +210,10 @@ export function Desk({ page }: { page: DeskPage }) {
           id: 'go',
           label: 'Go',
           items: [
-            ...destinations[app],
+            ...deskSections[app].map(({ label, menuLabel, href }) => ({
+              label: menuLabel ?? label,
+              action: () => (href ? navigate(href) : openApplication(app)),
+            })),
             ...deskAppIds
               .filter((id) => id !== app)
               .map((id) => ({

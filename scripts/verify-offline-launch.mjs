@@ -190,6 +190,30 @@ async function openDesk(t, options, path = '') {
   return { page, root };
 }
 
+test('AI Brief shares destinations across Go and the toolbar and restores focus', async (t) => {
+  const { page, root } = await openDesk(t, {}, 'brief/');
+  const toolbar = page.getByRole('navigation', { name: 'AI Brief navigation' });
+  const current = toolbar.getByRole('link', { name: 'Current' });
+  const archive = toolbar.getByRole('link', { name: 'Archive' });
+  const go = page.getByRole('button', { name: 'Go', exact: true });
+
+  await go.press('Enter');
+  await page.getByRole('menuitem', { name: 'Archive' }).click();
+  await page.waitForURL(root + 'brief/archive/');
+  assert.equal(await archive.getAttribute('aria-current'), 'page');
+  assert.equal(await current.getAttribute('aria-current'), null);
+
+  await go.press('Enter');
+  await page.getByRole('menuitem', { name: 'Latest Issue' }).click();
+  await page.waitForURL(root + 'brief/');
+  await page.locator('#brief-content:focus').waitFor();
+  assert.equal(await current.getAttribute('aria-current'), 'page');
+  assert.equal(
+    await page.locator('.skip-link').getAttribute('href'),
+    '#brief-content',
+  );
+});
+
 test('mobile app navigation still opens Blog', async (t) => {
   const { page, root } = await openDesk(t, devices['Pixel 7'], 'github/');
   await page
