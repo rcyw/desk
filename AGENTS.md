@@ -13,8 +13,8 @@ Desk is a standalone Astro site. Work from the repository root. [Local developme
 
 ## Verification and delivery
 
-- Format changed files and run the verification commands before committing. [Verification](README.md#verification)
+- Format changed files and run `pnpm verify` before committing. It selects checks for content, documentation or the full site. Preview changed articles and their listing pages locally even when browser tests are skipped. [Verification](README.md#verification)
 - Preserve meaningful line breaks.
 - Verify affected desktop and mobile views in light and dark modes after interface changes.
 - Use English by default for commit messages, pull request titles, and pull request descriptions.
-- Use a task branch for content changes. Follow the user's delivery instructions for local review, staging, and commits. Open a pull request when authorized. Publish articles by squash merging after review and successful CI. [Review and publication in Chinese](docs/content-workflow.md#审阅与发布)
+- Use a task branch for content changes. Follow the user's delivery instructions for local review, staging, and commits. When authorized, open a ready pull request for publication. Use a draft for early feedback. CI waits for drafts to become ready. Publish articles by squash merging after review and successful CI. [Review and publication in Chinese](docs/content-workflow.md#审阅与发布)
