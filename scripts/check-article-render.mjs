@@ -29,6 +29,35 @@ export async function checkArticle(page, timeout = 20000) {
         depth = next;
       }
 
+      if (prose.classList.contains('prompt-prose')) {
+        // The library counts H2s. Each should own exactly one copyable primary
+        // template. The copy script may already have wrapped it in a toolbar.
+        const headings = new Map();
+        let current;
+        for (const child of prose.children) {
+          if (child.tagName === 'H2') {
+            current = child;
+            headings.set(current, 0);
+          } else if (
+            child.matches('.prompt-block, pre[data-language="text"]')
+          ) {
+            if (!current || !child.querySelector('code')?.textContent.trim())
+              errors.push('Missing prompt heading or empty template');
+            else headings.set(current, headings.get(current) + 1);
+          }
+        }
+        if (
+          !headings.size ||
+          headings.size !== prose.querySelectorAll('h2').length
+        )
+          errors.push('Expected top-level prompt headings');
+        for (const [heading, count] of headings)
+          if (count !== 1)
+            errors.push(
+              `Expected one template for "${heading.textContent}", found ${count}`,
+            );
+      }
+
       const local = (href) => {
         const url = new URL(href, location.href);
         if (

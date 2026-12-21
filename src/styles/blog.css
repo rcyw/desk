@@ -419,7 +419,8 @@
   font-size: calc(0.8125rem * var(--reading-scale));
 }
 
-.post-preview-copy p {
+.post-preview-copy p,
+.prompt-library .post-preview p {
   margin: 2px 0 0;
   color: var(--reading-muted);
   font-size: calc(0.75rem * var(--reading-scale));

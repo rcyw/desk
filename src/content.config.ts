@@ -1,7 +1,13 @@
 import { defineCollection, reference } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
-import { briefId, libraryId, postId, topicId } from './lib/content-paths';
+import {
+  briefId,
+  libraryId,
+  postId,
+  promptPath,
+  topicId,
+} from './lib/content-paths';
 
 const text = z.string().trim().min(1);
 const webUrl = z.url({ protocol: /^https?$/ });
@@ -116,7 +122,10 @@ const prompts = defineCollection({
   loader: glob({
     base: './content/prompts',
     pattern: markdownEntries,
-    generateId: ({ entry }) => libraryId(entry, 'prompts'),
+    generateId: ({ entry }) => {
+      promptPath(entry);
+      return entry;
+    },
   }),
   schema: publication,
 });

@@ -75,3 +75,24 @@ export function briefId(entry: string): string {
   }
   return date;
 }
+
+export const promptCategories = {
+  engineering: 'Engineering',
+  creative: 'Creative',
+  learning: 'Learning',
+  productivity: 'Productivity',
+} as const;
+export type PromptCategory = keyof typeof promptCategories;
+
+export function promptPath(entry: string) {
+  const parts = entry.split('/');
+  const [category, filename] = parts;
+  if (!Object.hasOwn(promptCategories, category) || parts.length !== 2)
+    throw new Error(
+      `Expected a prompt at <category>/<slug>.md. Found ${entry}`,
+    );
+  return {
+    category: category as PromptCategory,
+    slug: libraryId(filename, 'prompts'),
+  };
+}

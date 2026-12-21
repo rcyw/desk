@@ -118,6 +118,15 @@
   background: #e8e8e8;
 }
 
+:is(.latest-ranges, .prompt-filters)
+  .surface-button.p9-button[aria-pressed='true'] {
+  background: #41416b;
+  color: white;
+  box-shadow:
+    inset 1px 1px #212138,
+    inset -1px -1px #8787a9;
+}
+
 .surface-button.p9-button[aria-current] {
   background: #d1d1d1;
   box-shadow:

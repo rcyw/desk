@@ -194,12 +194,39 @@ test('paper notes require built pages and retain their original URLs on rename',
   assert.match(renamed.stderr, /must preserve \/papers\/reading-note\//);
 });
 
+test('prompt category moves preserve flat URLs and reject uncategorized destinations', (t) => {
+  const repo = fixture(t);
+  repo.write('content/prompts/example.md', '# Example');
+  const base = repo.commit();
+  repo.move(
+    'content/prompts/example.md',
+    'content/prompts/creative/example.md',
+  );
+  repo.write('dist/prompts/example/index.html', 'Example');
+  const categorized = repo.commit();
+  assert.equal(repo.check(base).status, 0);
+  repo.move(
+    'content/prompts/creative/example.md',
+    'content/prompts/learning/example.md',
+  );
+  repo.commit();
+  assert.equal(repo.check(categorized).status, 0);
+  repo.move(
+    'content/prompts/learning/example.md',
+    'content/prompts/example.md',
+  );
+  repo.commit();
+  assert.match(repo.check(categorized).stderr, /Expected a prompt at/);
+});
+
 for (const collection of ['prompts', 'research']) {
   test(`${collection} entries require built pages at their stable URLs`, (t) => {
     const repo = fixture(t);
     repo.write('README.md', '# Desk\n');
     const base = repo.commit();
-    repo.write(`content/${collection}/decision-making.md`, '# Decisions\n');
+    const folder =
+      collection === 'prompts' ? 'prompts/productivity' : collection;
+    repo.write(`content/${folder}/decision-making.md`, '# Decisions\n');
     const original = repo.commit();
 
     const missing = repo.check(base);
@@ -217,8 +244,8 @@ for (const collection of ['prompts', 'research']) {
     assert.equal(published.status, 0, published.stderr);
 
     repo.move(
-      `content/${collection}/decision-making.md`,
-      `content/${collection}/renamed.md`,
+      `content/${folder}/decision-making.md`,
+      `content/${folder}/renamed.md`,
     );
     repo.commit();
     repo.remove(`dist/${collection}/decision-making/index.html`);

@@ -1,12 +1,13 @@
 ---
-import { getCollection } from 'astro:content';
+import { readPrompts } from '../../lib/prompts';
+import { promptPath } from '../../lib/content-paths';
 import type { CollectionEntry } from 'astro:content';
 import ArticleDocument from '../../components/ArticleDocument.astro';
 
 export async function getStaticPaths() {
-  const prompts = await getCollection('prompts');
+  const prompts = await readPrompts();
   return prompts.map((prompt) => ({
-    params: { slug: prompt.id },
+    params: { slug: promptPath(prompt.id).slug },
     props: { prompt },
   }));
 }

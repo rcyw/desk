@@ -2,13 +2,6 @@
   display: flex;
   gap: 5px;
 }
-.latest-ranges .surface-button.p9-button[aria-pressed='true'] {
-  background: #41416b;
-  color: white;
-  box-shadow:
-    inset 1px 1px #212138,
-    inset -1px -1px #8787a9;
-}
 .blog-page.latest-page {
   padding: 8px 12px 14px;
 }

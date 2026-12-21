@@ -27,6 +27,6 @@ Desk 是用 Astro 构建的 Platinum9 风格网页桌面。
 | AI Brief 日报 | `content/briefs/YYYY/MM/YYYY-MM-DD.md` | `/desk/brief/YYYY-MM-DD/` |
 | Research 研究笔记 | `content/research/<slug>.md` | `/desk/research/<slug>/` |
 | Papers 论文读解 | `content/papers/<slug>.md` | `/desk/papers/<slug>/` |
-| Prompts 模板 | `content/prompts/<slug>.md` | `/desk/prompts/<slug>/` |
+| Prompts 模板 | `content/prompts/<category>/<slug>.md` | `/desk/prompts/<slug>/` |
 
 开发与验证命令集中在英文 README。 [本地开发](README.md#local-development) · [验证](README.md#verification)

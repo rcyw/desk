@@ -1,31 +1,13 @@
 ---
-import { promptHref, readPrompts } from '../../lib/prompts';
+import { promptCatalog } from '../../lib/prompts';
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import { promptsName } from '../../lib/desk-apps';
 
-const prompts = await readPrompts();
+const entries = (await promptCatalog()).map(({ summary }) => summary);
 ---
 
 <SiteLayout
   app="prompts"
   title={promptsName}
-  listing={{ kind: 'prompt', total: prompts.length }}
->
-  <h1 class="visually-hidden">{promptsName}</h1>
-  {prompts.length ? (
-    <ol class="post-list" role="list">
-      {prompts.map(({ id, data }) => (
-        <li>
-          <a class="post-preview" href={promptHref(id)} data-astro-reload>
-            <div class="post-preview-copy" lang={data.lang}>
-              <h2 class="post-preview-title">{data.title}</h2>
-              <p>{data.description}</p>
-            </div>
-          </a>
-        </li>
-      ))}
-    </ol>
-  ) : (
-    <p>No prompt collections yet.</p>
-  )}
-</SiteLayout>
+  listing={{ kind: 'prompt', total: entries.length, entries }}
+/>

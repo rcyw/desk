@@ -1,7 +1,14 @@
+import type { PromptCategory } from './content-paths';
 import type { RangeDays } from './latest';
+
+export interface PromptView {
+  filter: PromptCategory | 'all';
+  collapsed: PromptCategory[];
+}
 
 interface Position {
   days?: RangeDays;
+  prompts?: PromptView;
   path: string;
   article: string;
   hash?: string;
