@@ -5,11 +5,11 @@
   if (!from || from.origin !== location.origin) return;
 
   const { key, list, home, latest } = document.currentScript.dataset;
+  const isLatest = (path) => path === latest || path === home;
   const isList = (path) =>
     typeof path === 'string' &&
-    (path === latest ||
+    (isLatest(path) ||
       path === list ||
-      path === home ||
       ['page/', 'topics/', 'archive/'].some((part) =>
         path.startsWith(list + part),
       ));
@@ -39,7 +39,7 @@
     () => {
       for (const link of document.querySelectorAll(selector)) {
         link.pathname = destination;
-        if (destination === latest)
+        if (isLatest(destination))
           link.querySelector('[data-list-label]').textContent = 'Latest';
       }
     },

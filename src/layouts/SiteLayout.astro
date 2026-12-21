@@ -3,7 +3,12 @@ import DeskSurface from '../components/DeskSurface.astro';
 import ReadingControls from '../components/ReadingControls.astro';
 import type { EntryPage } from '../lib/pagination';
 import type { Listing } from '../components/ListSearch';
-import { deskApps, deskSections, type DeskApp } from '../lib/desk-apps';
+import {
+  canonicalDeskPath,
+  deskApps,
+  deskSections,
+  type DeskApp,
+} from '../lib/desk-apps';
 import PageLayout from './PageLayout.astro';
 import '../styles/blog.css';
 import '../styles/latest.css';
@@ -42,7 +47,7 @@ function currentSection(href?: string) {
 ---
 
 <PageLayout
-  canonicalPath={pathname}
+  canonicalPath={canonicalDeskPath(pathname)}
   title={title}
   description={description}
   surface="desktop"

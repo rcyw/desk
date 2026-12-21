@@ -13,7 +13,7 @@ import { highlightMatches } from './ListSearch';
 
 export function useLatest(
   listing: LatestListing | undefined,
-  days: RangeDays,
+  days: RangeDays | undefined,
   needle: string,
 ) {
   const [today, setToday] = useState(listing?.today);
@@ -66,11 +66,14 @@ export function LatestRanges({ days, onDays }: RangeProps) {
 
 export function LatestList({
   view,
-  days,
   onDays,
   needle,
-}: RangeProps & { view: LatestView; needle: string }) {
-  const { today, groups } = view;
+}: {
+  view: LatestView;
+  onDays: (days: RangeDays) => void;
+  needle: string;
+}) {
+  const { today, groups, days } = view;
   const yesterday = daysAgo(today, 1);
   const next = ranges.find((value) => value > days);
   return (

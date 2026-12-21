@@ -2,13 +2,19 @@
 
 [English](README.md)
 
-Desk 是用 Astro 构建的 Platinum9 风格网页桌面，默认打开 **Blog** 阅读个人文章和专题。**GitHub** 有独立的项目参考库，供开发者和 Agent 设计产品、实现功能时查阅。**AI Brief** 按覆盖日期归档日报，**Research** 从单条链接出发追查具体问题。**Papers** 收录带有原文版本链接的论文读解。**Prompts** 提供与 Agent 协作时可复用的模板。
+Desk 是用 Astro 构建的 Platinum9 风格网页桌面。
 
 [打开 Desk](https://me.rcyw.fun/desk/)
 
-点按 **Blog** 工具栏中的放大镜，即可跨页搜索文章标题，离线也能使用。读完文章后，点按返回链接可回到原来的列表位置。手机上点按 **Contents** 可跳转到指定章节。
+- **Latest** — 默认打开，汇总最近 2 天新增或更新的内容。若列表为空，时间范围会依次扩大到 7 天、30 天。
+- **Blog** — 个人文章与专题。
+- **AI Brief** — 按报道日期归档的 AI 日报。
+- **Papers** — 论文读解，附所读版本的原文链接。
+- **Prompts** — 与 Agent 协作时可复用的模板。
+- **GitHub** — 供开发者和 Agent 查阅的开源项目参考库。
+- **Research** — 从具体链接和问题出发的研究笔记。
 
-可从浏览器菜单安装 Desk。iPhone 或 iPad 在 Safari 的分享菜单中选择「添加到主屏幕」，并开启「作为 Web App 打开」。
+你可以从浏览器菜单将 Desk 安装为 Web App，也可以离线阅读最近缓存的页面。在 iPhone 或 iPad 上，从 Safari 的分享菜单中选择「添加到主屏幕」，并开启「作为 Web App 打开」。
 
 ## 写作
 

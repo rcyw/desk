@@ -149,6 +149,11 @@ export const deskApps = {
   },
 } as const satisfies Record<DeskApp, DeskAppConfig>;
 
+// The launcher and Latest share one view. Keep the actual URL for article returns.
+export function canonicalDeskPath(path: string) {
+  return path === sitePath('/') ? deskApps.latest.entryPath : path;
+}
+
 interface DeskSection {
   label: string;
   menuLabel?: string;

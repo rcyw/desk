@@ -38,12 +38,13 @@ export function DeskView({ page, active, shaded, onLaunch }: Props) {
   const beforeSearch = useRef(0);
   const [query, setQuery] = useState('');
   const needle = query.trim().toLowerCase();
-  const [days, setDays] = useState<RangeDays>(2);
+  const [selectedDays, setDays] = useState<RangeDays>();
   const latest = useLatest(
     listing?.kind === 'item' ? listing : undefined,
-    days,
+    selectedDays,
     needle,
   );
+  const days = latest?.days;
   function changeDays(value: RangeDays) {
     if (value === days) return;
     position.current = beforeSearch.current = 0;
@@ -154,7 +155,7 @@ export function DeskView({ page, active, shaded, onLaunch }: Props) {
         path: page.path,
         article: link.pathname,
         hash: link.hash,
-        days: latest ? days : undefined,
+        days: selectedDays,
         top: content.current!.scrollTop,
         query,
         beforeSearch: needle ? beforeSearch.current : undefined,
@@ -174,7 +175,7 @@ export function DeskView({ page, active, shaded, onLaunch }: Props) {
     >
       <nav className="blog-toolbar" aria-label={label + ' navigation'}>
         {latest ? (
-          <LatestRanges days={days} onDays={changeDays} />
+          <LatestRanges days={latest.days} onDays={changeDays} />
         ) : (
           <div
             className="blog-slot"
@@ -219,12 +220,7 @@ export function DeskView({ page, active, shaded, onLaunch }: Props) {
       >
         {latest ? (
           <div className="blog-page latest-page">
-            <LatestList
-              view={latest}
-              days={days}
-              onDays={changeDays}
-              needle={needle}
-            />
+            <LatestList view={latest} onDays={changeDays} needle={needle} />
           </div>
         ) : results ? (
           <div className="blog-page">

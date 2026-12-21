@@ -2,13 +2,19 @@
 
 [简体中文](README.zh-CN.md)
 
-Desk is a Platinum9-style web desktop built with Astro. It opens **Blog** for personal articles and their topics. **GitHub** opens a separate library of repository references for developers and agents designing products or implementing features. **AI Brief** organizes daily issues by coverage date, and **Research** investigates questions prompted by individual links. **Papers** collects paper reading notes with links to the original versions. **Prompts** provides reusable instructions for working with agents.
+Desk is a Platinum9-style web desktop built with Astro.
 
 [Open Desk](https://me.rcyw.fun/desk/)
 
-Use the magnifying glass in **Blog** to search titles across all pages, even offline. Follow the back link in an article to return to your place in the list. On small screens, tap **Contents** to jump to a section.
+- **Latest** — Opens by default and shows new and updated items from the last 2 days. If the list is empty, it expands to 7 days and then 30 days.
+- **Blog** — Personal articles organized by topic.
+- **AI Brief** — Daily AI briefings archived by coverage date.
+- **Papers** — Reading notes with links to the paper versions reviewed.
+- **Prompts** — Reusable templates for working with agents.
+- **GitHub** — Open-source project references for developers and agents.
+- **Research** — Research notes exploring questions raised by individual links.
 
-Install Desk from your browser’s menu. On iPhone or iPad, use Safari’s **Add to Home Screen** and enable **Open as Web App**.
+You can install Desk as a web app from your browser’s menu and read recently cached pages offline. On iPhone or iPad, choose **Add to Home Screen** from Safari’s Share menu and enable **Open as Web App**.
 
 ## Local development
 

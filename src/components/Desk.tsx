@@ -9,7 +9,13 @@ import {
   useRef,
   useState,
 } from 'react';
-import { deskAppIds, deskApps, deskSections, siteName } from '../lib/desk-apps';
+import {
+  canonicalDeskPath,
+  deskAppIds,
+  deskApps,
+  deskSections,
+  siteName,
+} from '../lib/desk-apps';
 import type { DeskApp } from '../lib/desk-apps';
 import { Desktop } from '../platinum';
 import { initialIconPosition } from '../platinum/model';
@@ -111,7 +117,7 @@ function PageWindow({
   const page = pages[app];
   return page ? (
     <DeskView
-      key={page.path}
+      key={canonicalDeskPath(page.path)}
       page={page}
       shaded={shaded}
       active={activeWindowId === id}
