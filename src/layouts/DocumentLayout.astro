@@ -39,7 +39,7 @@ const documentIcon =
     data-key={readingPositionKey}
     data-list={app.entryPath}
     data-latest={deskApps.latest.entryPath}
-    data-home={app === deskApps.blog ? sitePath('/') : undefined}
+    data-home={sitePath('/')}
     set:html={returnLinks}
   ></script>
   <div class="document-frame" id="document-top">

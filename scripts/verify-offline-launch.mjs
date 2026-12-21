@@ -32,17 +32,12 @@ for (const [name, browser, options] of [
     context = await browser.launchPersistentContext(profile, options);
     const first = await context.newPage();
     await first.goto(root);
-    await first.getByRole('main', { name: 'Blog' }).waitFor();
+    await first.getByRole('main', { name: 'Latest' }).waitFor();
     assert.equal(first.url(), root);
     // Pick a post outside the first page without warming the browser cache.
     const catalog = await fetch(root + 'search/blog.v1.json');
     const { posts } = await catalog.json();
     const title = posts.at(-1).title;
-    assert.ok(
-      !(await first.locator('.blog-post-title').allTextContents()).includes(
-        title,
-      ),
-    );
     await first.waitForFunction(
       () => navigator.serviceWorker.controller !== null,
     );
@@ -67,7 +62,7 @@ for (const [name, browser, options] of [
     const launch = await reopened.goto(start);
     assert.equal(launch.status(), 200);
     await reopened.locator('.p9-desktop[data-viewport-ready="true"]').waitFor();
-    assert.ok(await reopened.getByRole('main', { name: 'Blog' }).isVisible());
+    assert.ok(await reopened.getByRole('main', { name: 'Latest' }).isVisible());
     assert.equal(
       await reopened.locator('html').getAttribute('data-reading-theme'),
       'light',
@@ -92,6 +87,12 @@ for (const [name, browser, options] of [
       }),
     );
     assert.equal(reopened.url(), root);
+    await reopened.goto(root + 'blog/');
+    assert.ok(
+      !(await reopened.locator('.blog-post-title').allTextContents()).includes(
+        title,
+      ),
+    );
     await reopened.getByRole('button', { name: 'Search posts' }).click();
     const search = reopened.getByRole('searchbox');
     await search.fill(title);
@@ -105,7 +106,7 @@ for (const [name, browser, options] of [
     const latest = await reopened.goto(root + 'latest/');
     assert.equal(latest.status(), 200);
     await reopened
-      .getByRole('button', { name: '2 Days', pressed: true })
+      .getByRole('button', { name: /Days$/, pressed: true })
       .waitFor();
     const missing = await reopened.goto(root + 'papers/');
     assert.equal(missing.status(), 503);
@@ -267,10 +268,10 @@ test('mobile app navigation still opens Blog', async (t) => {
   await page.getByRole('main', { name: 'Blog', exact: true }).waitFor();
 });
 
-test('Latest filters by calendar day and restores the selected range after reading', async (t) => {
+async function latestArticle(t) {
   const { page, root } = await previewPage(t, chromium, devices['Pixel 7']);
   // Anchor the clock to an actual article, even if the site hasn't published recently.
-  await page.goto(root);
+  await page.goto(root + 'blog/');
   const first = page.locator('.blog-post-title').first();
   const href = await first.getAttribute('href');
   const title = await first.textContent();
@@ -278,13 +279,38 @@ test('Latest filters by calendar day and restores the selected range after readi
   const dates = await page.locator('.article-header time').allTextContents();
   const date = dates.at(-1);
   const midnight = Date.parse(date + 'T00:00:00+08:00');
+  return { page, root, href, title, dates, midnight };
+}
+
+test('Latest recalculates automatic ranges after reading and keeps manual ranges across app switches', async (t) => {
+  const { page, root, midnight } = await latestArticle(t);
+  await page.clock.setFixedTime(new Date(midnight));
+  await page.goto(root);
+  const app = page.locator('[data-app-id="latest"]');
+  await page.locator('.p9-desktop[data-viewport-ready="true"]').waitFor();
+  await app.getByRole('button', { name: '2 Days', pressed: true }).waitFor();
+  await app.locator('.latest-row').first().tap();
+  const back = page.locator('[data-back-to-list]').first().getByText('Latest');
+  await back.waitFor();
+  await page.clock.setFixedTime(new Date('2100-01-01T00:00:00Z'));
+  await back.tap();
+  await page.waitForURL(root);
+  await app.getByRole('button', { name: '30 Days', pressed: true }).waitFor();
+  await app.getByRole('button', { name: '7 Days', exact: true }).tap();
+  await app.locator('[data-desk-app="blog"]').tap();
+  await page.waitForURL(root + 'blog/');
+  await page.locator('[data-app-id="blog"] [data-desk-app="latest"]').tap();
+  await page.waitForURL(root + 'latest/');
+  await app.getByRole('button', { name: '7 Days', pressed: true }).waitFor();
+});
+
+test('Latest filters by calendar day and restores the selected range after reading', async (t) => {
+  const { page, root, href, title, dates, midnight } = await latestArticle(t);
   const day = 86_400_000;
   await page.clock.install({ time: new Date(midnight + day * 2 - 60000) });
   await page.goto(root);
   await page.locator('.p9-desktop[data-viewport-ready="true"]').waitFor();
-  await page.getByRole('main', { name: 'Blog' }).waitFor();
-  await page.locator('[data-desk-app="latest"]').tap();
-  await page.waitForURL(root + 'latest/');
+  await page.getByRole('main', { name: 'Latest' }).waitFor();
   const app = page.locator('[data-app-id="latest"]');
   await app.getByRole('button', { name: '2 Days', pressed: true }).waitFor();
   const article = app.locator(`.latest-row[href="${href}"]`);
@@ -293,6 +319,9 @@ test('Latest filters by calendar day and restores the selected range after readi
     await article.locator('.latest-status').textContent(),
     dates.length > 1 ? 'Updated' : 'New',
   );
+  // A manual choice stays fixed across midnight, even when the list empties.
+  await app.getByRole('button', { name: '7 Days', exact: true }).tap();
+  await app.getByRole('button', { name: '2 Days', exact: true }).tap();
   await page.clock.fastForward(61000);
   await article.waitFor({ state: 'detached' });
   await app.getByRole('button', { name: '7 Days', exact: true }).tap();
@@ -308,12 +337,14 @@ test('Latest filters by calendar day and restores the selected range after readi
   await app.getByRole('searchbox').fill(title);
   await article.tap();
   await page.locator('[data-back-to-list]').first().getByText('Latest').tap();
-  await page.waitForURL(root + 'latest/');
+  await page.waitForURL(root);
   await app.getByRole('button', { name: '30 Days', pressed: true }).waitFor();
   assert.equal(await app.getByRole('searchbox').inputValue(), title);
   await article.waitFor();
   await page.clock.setFixedTime(new Date('2100-01-01T00:00:00Z'));
   await page.goto(root + 'latest/');
+  await app.getByRole('button', { name: '30 Days', pressed: true }).waitFor();
+  await app.getByRole('button', { name: '2 Days', exact: true }).tap();
   await page.getByRole('button', { name: 'Show 7 Days' }).tap();
   await page.getByRole('button', { name: '7 Days', pressed: true }).waitFor();
 });
@@ -466,10 +497,14 @@ test('Prompts links to matching sections and restores the selected link on retur
 });
 
 test('Blog searches across pages, restores the list and keeps direct article links stable', async (t) => {
-  const { page, root } = await openDesk(t, {
-    ...devices['Pixel 7'],
-    viewport: { width: 390, height: 640 },
-  });
+  const { page, root } = await openDesk(
+    t,
+    {
+      ...devices['Pixel 7'],
+      viewport: { width: 390, height: 640 },
+    },
+    'blog/',
+  );
   const titles = page.locator('.blog-post-title');
   const first = await titles.first().textContent();
   const list = root + 'blog/page/2/';
@@ -567,9 +602,13 @@ test('returning before article scripts load restores the search and both scroll 
 });
 
 test('Blog restores keyboard focus to the article after reading', async (t) => {
-  const { page } = await openDesk(t, {
-    viewport: { width: 1280, height: 480 },
-  });
+  const { page } = await openDesk(
+    t,
+    {
+      viewport: { width: 1280, height: 480 },
+    },
+    'blog/',
+  );
   const toggle = page.getByRole('button', { name: 'Search posts' });
   await toggle.press('Enter');
   const search = page.getByRole('searchbox');
@@ -591,6 +630,10 @@ test('opening search leaves the compact toolbar and list in place', async (t) =>
     ['', 390],
     ['', 520],
     ['', 1024],
+    ['blog/', 320],
+    ['blog/', 390],
+    ['blog/', 520],
+    ['blog/', 1024],
     ['papers/', 460],
     ['research/', 470],
     ['github/', 525],
@@ -835,7 +878,7 @@ test('tapping the mobile desktop margin keeps the front window visible', async (
   assert.equal(await front.isVisible(), true);
   assert.equal(await page.locator('.p9-window:visible').count(), 1);
   await page.getByRole('button', { name: 'Close Research' }).tap();
-  await page.locator('[data-app-id="blog"]').waitFor();
+  await page.locator('[data-app-id="latest"]').waitFor();
 });
 
 test('article checks resolve local targets, decode images and catch broken markup', async (t) => {

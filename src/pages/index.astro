@@ -1,11 +1,5 @@
 ---
-import BlogIndex from '../components/BlogIndex.astro';
-import { readBlogPages } from '../lib/blog';
-
-const {
-  pages: [page],
-  catalog,
-} = await readBlogPages();
+import LatestIndex from '../components/LatestIndex.astro';
 ---
 
-<BlogIndex page={page} catalog={catalog} />
+<LatestIndex />

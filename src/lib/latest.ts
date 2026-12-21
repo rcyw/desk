@@ -37,9 +37,14 @@ export function daysAgo(today: string, days: number) {
 export function latestView(
   entries: LatestEntry[],
   today: string,
-  days: RangeDays,
+  selectedDays: RangeDays | undefined,
   needle: string,
 ) {
+  const newest = entries.find((entry) => entry.date <= today)?.date;
+  const days =
+    selectedDays ??
+    ranges.find((range) => newest && newest >= daysAgo(today, range - 1)) ??
+    ranges[ranges.length - 1];
   const start = daysAgo(today, days - 1);
   const groups = new Map<string, LatestEntry[]>();
   let total = 0;
@@ -57,5 +62,5 @@ export function latestView(
     if (group) group.push(entry);
     else groups.set(entry.date, [entry]);
   }
-  return { today, groups, total, count, updated };
+  return { today, days, groups, total, count, updated };
 }

@@ -173,17 +173,18 @@ sources:
         },
       );
       await t.test(
-        'Desk opens Blog and both Blog lists paginate under their own URL',
+        'Desk opens Latest and both Blog lists paginate under their own URL',
         async () => {
           const launch = await readPage('/desk/');
           assert.doesNotMatch(launch, /http-equiv="refresh"|Redirecting to/i);
-          assert.ok(launch.includes(`href="${articlePath}"`));
+          assert.ok(launch.includes('id="latest-content"'));
+          assert.ok(launch.includes(latestBriefPath));
           assert.ok(
             launch.includes(
-              'rel="canonical" href="https://me.rcyw.fun/desk/blog/"',
+              'rel="canonical" href="https://me.rcyw.fun/desk/latest/"',
             ),
           );
-          assert.ok(launch.includes('href="/desk/blog/page/2/" rel="next"'));
+
           for (const [base, first] of [
             ['/desk/blog/', home],
             [topicPath, topic],
