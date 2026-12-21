@@ -4,6 +4,7 @@ import {
   briefId,
   libraryId,
   postId,
+  promptPath,
   topicId,
 } from '../src/lib/content-paths.ts';
 
@@ -52,7 +53,7 @@ if (worktree) {
   }
 }
 
-function contentRoute(file) {
+function contentRoute(file, legacy = false) {
   const [folder, collection, ...parts] = file.split('/');
   if (folder !== 'content' || parts.includes('assets') || !/\.md$/i.test(file))
     return;
@@ -67,9 +68,16 @@ function contentRoute(file) {
   }
 
   const entry = parts.join('/');
+  if (collection === 'prompts') {
+    // Only pre-migration sources may have a flat filename.
+    const slug =
+      legacy && parts.length === 1
+        ? libraryId(entry, 'prompts')
+        : promptPath(entry).slug;
+    return `prompts/${slug}`;
+  }
   if (
     collection === 'papers' ||
-    collection === 'prompts' ||
     collection === 'github' ||
     collection === 'research'
   )
@@ -109,7 +117,7 @@ for (let index = 0; index < changes.length - 1;) {
   if (kind === 'R') {
     let oldRoute;
     try {
-      oldRoute = contentRoute(source);
+      oldRoute = contentRoute(source, true);
     } catch {
       // A case or path correction can make a previously invalid entry public.
     }

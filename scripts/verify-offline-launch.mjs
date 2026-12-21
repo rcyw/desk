@@ -461,13 +461,51 @@ test('large desktop windows grow within the available space and keep the icon co
   }
 });
 
+test('Prompts keeps collapsed groups and the mobile category across reading and search', async (t) => {
+  const { page, root } = await openDesk(t, devices['Pixel 7'], 'prompts/');
+  const category = page.getByRole('combobox', { name: 'Category' });
+  const group = page.getByRole('button', { name: /Engineering.*collection/ });
+  const list = page.locator('#prompts-content');
+  await list.evaluate((el) => {
+    el.scrollTop = 96;
+  });
+  await group.tap();
+  assert.equal(await group.getAttribute('aria-expanded'), 'false');
+  assert.ok((await group.boundingBox()).y >= (await list.boundingBox()).y);
+  await category.selectOption('creative');
+  const rows = page.locator('.prompt-library .post-preview');
+  const title = await rows.first().locator('.post-preview-title').innerText();
+  await rows.first().tap();
+  await page.locator('[data-back-to-list]').first().tap();
+  await page.waitForURL(root + 'prompts/');
+  await page.locator('.p9-desktop[data-viewport-ready="true"]').waitFor();
+  assert.equal(await category.inputValue(), 'creative');
+  await page.getByRole('button', { name: 'Search prompts' }).tap();
+  await page.getByRole('searchbox').fill(title);
+  await page.locator('.post-preview-title mark').first().waitFor();
+  await category.selectOption('engineering');
+  await page.getByText('0 matches').waitFor();
+  await page.getByRole('button', { name: 'Close search' }).tap();
+  await category.selectOption('all');
+  assert.equal(await group.getAttribute('aria-expanded'), 'false');
+  await group.tap();
+  assert.equal(await group.getAttribute('aria-expanded'), 'true');
+});
+
 test('Prompts links to matching sections and restores the selected link on return', async (t) => {
   const { page, root } = await openDesk(
     t,
     { viewport: { width: 1456, height: 861 } },
     'prompts/',
   );
+  const collections = await page
+    .locator('.prompt-library .post-preview')
+    .count();
   await page.getByRole('button', { name: 'Search prompts' }).click();
+  assert.equal(
+    await page.locator('.blog-search-total').innerText(),
+    `${collections} collections`,
+  );
   const input = page.getByRole('searchbox');
   const { entries } = await (
     await fetch(root + 'search/prompts.v1.json')
@@ -899,6 +937,16 @@ test('article checks resolve local targets, decode images and catch broken marku
     <a href="https://example.invalid/">outside</a>
     <figure class="mermaid-diagram"><svg width="10" height="10"></svg></figure>`);
   assert.equal(await checkArticle(page), 1);
+  await article(
+    '<h2 id="template">Template</h2><details class="prompt-language"><pre data-language="text"><code>Translation</code></pre></details>',
+  );
+  await page
+    .locator('.article-prose')
+    .evaluate((el) => el.classList.add('prompt-prose'));
+  await assert.rejects(
+    checkArticle(page),
+    /Expected one template for "Template", found 0/,
+  );
   await article(`<h3 id="jump">Skipped level</h3><h2 id="jump">Duplicate</h2>
     <a href="#missing">bad anchor</a><a href="../example/#missing">other</a>
     <a href="../unknown-page/">missing</a><img src="../missing.png">

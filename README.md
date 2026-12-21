@@ -38,7 +38,7 @@ Use the content workflow to choose a writing guide, manage topics, and prepare e
 | AI Brief daily issues | `content/briefs/YYYY/MM/YYYY-MM-DD.md` | `/desk/brief/YYYY-MM-DD/` |
 | Research notes | `content/research/<slug>.md` | `/desk/research/<slug>/` |
 | Paper notes | `content/papers/<slug>.md` | `/desk/papers/<slug>/` |
-| Prompt collections | `content/prompts/<slug>.md` | `/desk/prompts/<slug>/` |
+| Prompt collections | `content/prompts/<category>/<slug>.md` | `/desk/prompts/<slug>/` |
 
 ## Verification
 

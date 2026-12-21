@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import type { PromptSummary } from '../lib/prompts';
 import type { LatestListing } from '../lib/latest';
 import type { BlogCatalog } from '../lib/blog';
 
@@ -23,8 +24,9 @@ type SearchScope = { id: string; title: string; lang: string };
 export type Listing =
   | LatestListing
   | BlogListing
+  | { kind: 'prompt'; total: number; entries: PromptSummary[] }
   | {
-      kind: 'project' | 'issue' | 'paper' | 'note' | 'prompt';
+      kind: 'project' | 'issue' | 'paper' | 'note';
       scope?: SearchScope;
       total: number;
     };
@@ -63,6 +65,7 @@ export function ListSearch({
   const button = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const expanded = open || !!query;
+  const unit = listing.kind === 'prompt' ? 'collection' : listing.kind;
   const action = expanded ? 'Close search' : `Search ${listing.kind}s`;
 
   // A restored query should not bring up the phone keyboard.
@@ -102,7 +105,7 @@ export function ListSearch({
             }}
           />
           <span className="blog-search-total" aria-hidden="true">
-            {total} {listing.kind}
+            {total} {unit}
             {total === 1 ? '' : 's'}
           </span>
         </label>

@@ -4,6 +4,12 @@ import { deskAppIds, deskApps, type DeskApp } from '../lib/desk-apps';
 import { leaveList, resumeList } from '../lib/reading-position';
 import { ranges, type RangeDays } from '../lib/latest';
 import { LatestCount, LatestList, LatestRanges, useLatest } from './Latest';
+import {
+  PromptLibrary,
+  PromptFilters,
+  usePromptLibrary,
+  promptSearchEntries,
+} from './PromptLibrary';
 import { BlogPosts } from './BlogPosts';
 import { useSearchCatalog } from './useSearchCatalog';
 import {
@@ -50,6 +56,13 @@ export function DeskView({ page, active, shaded, onLaunch }: Props) {
     position.current = beforeSearch.current = 0;
     setDays(value);
   }
+  const library = usePromptLibrary(
+    listing?.kind === 'prompt' ? listing.entries : undefined,
+  );
+  const {
+    collections,
+    view: { filter, collapsed },
+  } = library;
   const blog = listing?.kind === 'post' ? listing : undefined;
   const index = useSearchCatalog(listing, !!needle);
   const blogIndex = index && 'posts' in index ? index : undefined;
@@ -60,20 +73,20 @@ export function DeskView({ page, active, shaded, onLaunch }: Props) {
     : blog?.posts;
   const scope = listing && 'scope' in listing ? listing.scope : undefined;
   const entries = index && 'entries' in index ? index.entries : undefined;
-  const scoped = useMemo(
-    () =>
-      scope
-        ? entries
-            ?.filter((entry) =>
-              entry.topics?.some((topic) => topic.id === scope.id),
-            )
-            .map((entry) => ({
-              ...entry,
-              topics: entry.topics?.filter((topic) => topic.id !== scope.id),
-            }))
-        : entries,
-    [entries, scope],
-  );
+  const scoped = useMemo(() => {
+    if (collections && entries)
+      return promptSearchEntries(collections, entries);
+    return scope
+      ? entries
+          ?.filter((entry) =>
+            entry.topics?.some((topic) => topic.id === scope.id),
+          )
+          .map((entry) => ({
+            ...entry,
+            topics: entry.topics?.filter((topic) => topic.id !== scope.id),
+          }))
+      : entries;
+  }, [entries, scope, collections]);
   const results =
     scoped && needle ? matchingEntries(scoped, needle) : undefined;
   const searchStatus =
@@ -90,6 +103,8 @@ export function DeskView({ page, active, shaded, onLaunch }: Props) {
     if (!saved) return;
     position.current = saved.top;
     if (saved.days && ranges.includes(saved.days)) setDays(saved.days);
+    if (saved.prompts && listing?.kind === 'prompt')
+      library.restore(saved.prompts);
     if (listing) {
       beforeSearch.current = saved.beforeSearch ?? 0;
       setQuery(saved.query);
@@ -135,7 +150,7 @@ export function DeskView({ page, active, shaded, onLaunch }: Props) {
       document.removeEventListener('astro:before-swap', remember);
       document.removeEventListener('astro:after-swap', restore);
     };
-  }, [active, shaded, query, days, searchStatus]);
+  }, [active, shaded, query, days, filter, searchStatus]);
 
   function handleLink(event: MouseEvent) {
     if (
@@ -156,6 +171,7 @@ export function DeskView({ page, active, shaded, onLaunch }: Props) {
         article: link.pathname,
         hash: link.hash,
         days: selectedDays,
+        prompts: collections ? library.view : undefined,
         top: content.current!.scrollTop,
         query,
         beforeSearch: needle ? beforeSearch.current : undefined,
@@ -176,6 +192,15 @@ export function DeskView({ page, active, shaded, onLaunch }: Props) {
       <nav className="blog-toolbar" aria-label={label + ' navigation'}>
         {latest ? (
           <LatestRanges days={latest.days} onDays={changeDays} />
+        ) : collections ? (
+          <PromptFilters
+            value={filter}
+            onChange={(value) => {
+              if (value === filter) return;
+              position.current = beforeSearch.current = 0;
+              library.select(value);
+            }}
+          />
         ) : (
           <div
             className="blog-slot"
@@ -185,7 +210,12 @@ export function DeskView({ page, active, shaded, onLaunch }: Props) {
         {listing && (
           <ListSearch
             listing={listing}
-            total={latest?.total ?? blogIndex?.posts.length ?? scoped?.length}
+            total={
+              latest?.total ??
+              collections?.length ??
+              blogIndex?.posts.length ??
+              scoped?.length
+            }
             label={label}
             query={query}
             onQuery={(value) => {
@@ -230,6 +260,13 @@ export function DeskView({ page, active, shaded, onLaunch }: Props) {
           <div className="blog-page">
             <p>{searchStatus}</p>
           </div>
+        ) : collections ? (
+          <PromptLibrary
+            entries={collections}
+            filter={filter}
+            collapsed={collapsed}
+            onToggle={library.toggle}
+          />
         ) : blog && posts ? (
           <div className="blog-page">
             <BlogPosts
@@ -252,7 +289,11 @@ export function DeskView({ page, active, shaded, onLaunch }: Props) {
           listing && (
             <output className="blog-result-count" aria-live="polite">
               {searchStatus ??
-                (needle ? `${count} ${count === 1 ? 'match' : 'matches'}` : '')}
+                (needle
+                  ? `${count} ${count === 1 ? 'match' : 'matches'}`
+                  : collections
+                    ? `${collections.length} ${collections.length === 1 ? 'collection' : 'collections'}`
+                    : '')}
             </output>
           )
         )}

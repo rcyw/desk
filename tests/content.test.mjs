@@ -656,6 +656,11 @@ sources:
           assert.ok(home.includes('href="/desk/prompts/"'));
           assert.ok(library.includes(`href="${promptPath}" data-astro-reload`));
           assert.match(library, /判断练习/);
+          assert.match(library, /aria-label="Productivity"/);
+          assert.match(
+            library,
+            /class="prompt-count">1(?:<!-- -->)? (?:<!-- -->)?prompt<\/span>/,
+          );
           assert.doesNotMatch(home, /判断练习/);
           assert.match(document, /<html\b[^>]*\blang="zh-CN"/);
           assert.match(document, /<h1 id="article-title">判断练习<\/h1>/);
@@ -689,6 +694,23 @@ sources:
     } finally {
       await server.stop();
     }
+
+    await t.test('prompt slugs must be unique across categories', async () => {
+      const folder = new URL('content/prompts/engineering/', root);
+      await mkdir(folder);
+      try {
+        await cp(
+          new URL('content/prompts/productivity/decision-fixture.md', root),
+          new URL('decision-fixture.md', folder),
+        );
+        await assert.rejects(build(), ({ stderr }) => {
+          assert.match(stderr, /Duplicate prompt slug "decision-fixture"/);
+          return true;
+        });
+      } finally {
+        await rm(folder, { recursive: true });
+      }
+    });
 
     await t.test('a misplaced GitHub topic fails the build', async () => {
       const folder = new URL('content/github/topics/nested/', root);

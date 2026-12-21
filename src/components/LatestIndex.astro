@@ -6,7 +6,7 @@ import { briefHref } from '../lib/briefs';
 import { projectHref } from '../lib/github';
 import { paperHref } from '../lib/papers';
 import { researchHref } from '../lib/research';
-import { deskApps } from '../lib/desk-apps';
+import { promptHref } from '../lib/prompts';
 import { daysAgo, ranges, siteDay, type LatestEntry } from '../lib/latest';
 
 const sources = [
@@ -15,7 +15,7 @@ const sources = [
   ['github', 'github', projectHref],
   ['papers', 'papers', paperHref],
   ['research', 'research', researchHref],
-  ['prompts', 'prompts', (id: string) => deskApps.prompts.entryPath + id + '/'],
+  ['prompts', 'prompts', promptHref],
 ] as const;
 const lists = await Promise.all(
   sources.map(async ([collection, app, href]) => {
