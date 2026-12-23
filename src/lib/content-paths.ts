@@ -96,3 +96,25 @@ export function promptPath(entry: string) {
     slug: libraryId(filename, 'prompts'),
   };
 }
+
+/** Public keys omit the deployment base and the original article's category. */
+export function akernelId(entry: string) {
+  if (entry === 'overview.yaml') return 'overview';
+  const parts = /^(events|notes)\/([a-z0-9]+(?:-[a-z0-9]+)*)\.md$/.exec(entry);
+  if (
+    !parts ||
+    [
+      'index',
+      'assets',
+      'overview',
+      'work',
+      'timeline',
+      'notes',
+      'events',
+    ].includes(parts[2])
+  )
+    throw new Error(
+      `Expected AKernel overview.yaml or (events|notes)/<slug>.md. Found ${entry}`,
+    );
+  return entry.slice(0, -3);
+}

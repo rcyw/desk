@@ -3,6 +3,8 @@ import type { PromptSummary } from '../lib/prompts';
 import type { LatestListing } from '../lib/latest';
 import type { BlogCatalog } from '../lib/blog';
 
+import type { WorkspaceListing } from '../lib/akernel-model';
+
 export type BlogListing = BlogCatalog & {
   kind: 'post';
   total: number;
@@ -16,12 +18,16 @@ export interface SearchEntry {
   date: string;
   topics?: BlogCatalog['topics'];
   source?: string;
+  keywords?: string;
+  app?: string;
+  launch?: 'akernel';
   sections?: { title: string; slug: string }[];
 }
 
 type SearchScope = { id: string; title: string; lang: string };
 
 export type Listing =
+  | WorkspaceListing
   | LatestListing
   | BlogListing
   | { kind: 'prompt'; total: number; entries: PromptSummary[] }
@@ -50,15 +56,19 @@ const magnifier = (
 
 export function ListSearch({
   listing,
-  total = listing.kind === 'item' ? listing.entries.length : listing.total,
+  total = 'total' in listing ? listing.total : undefined,
   label,
   query,
+  allDesk,
+  onScope,
   onQuery,
 }: {
   listing: Listing;
   total?: number;
   label: string;
   query: string;
+  allDesk: boolean;
+  onScope?: (value: boolean) => void;
   onQuery: (value: string) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -66,7 +76,13 @@ export function ListSearch({
   const input = useRef<HTMLInputElement>(null);
   const expanded = open || !!query;
   const unit = listing.kind === 'prompt' ? 'collection' : listing.kind;
-  const action = expanded ? 'Close search' : `Search ${listing.kind}s`;
+  const localLabel =
+    listing.kind === 'post' ? 'Search Blog titles' : `Search ${label}`;
+  const action = expanded
+    ? 'Close search'
+    : onScope
+      ? `Search ${listing.kind}s`
+      : localLabel;
 
   // A restored query should not bring up the phone keyboard.
   useLayoutEffect(() => {
@@ -74,6 +90,7 @@ export function ListSearch({
   }, [open]);
 
   function close() {
+    onScope?.(false);
     onQuery('');
     setOpen(false);
     button.current?.focus({ preventScroll: true });
@@ -91,10 +108,8 @@ export function ListSearch({
             value={query}
             autoComplete="off"
             spellCheck={false}
-            aria-label={
-              listing.kind === 'post' ? 'Search Blog titles' : `Search ${label}`
-            }
-            placeholder="Search"
+            aria-label={allDesk ? 'Search All Desk' : localLabel}
+            placeholder={onScope ? 'Search' : localLabel}
             onFocus={() => setOpen(true)}
             onChange={(event) => onQuery(event.currentTarget.value)}
             onKeyDown={(event) => {
@@ -104,11 +119,26 @@ export function ListSearch({
               }
             }}
           />
-          <span className="blog-search-total" aria-hidden="true">
-            {total} {unit}
-            {total === 1 ? '' : 's'}
-          </span>
+          {!allDesk && total !== undefined && (
+            <span className="blog-search-total" aria-hidden="true">
+              {total} {unit}
+              {total === 1 ? '' : 's'}
+            </span>
+          )}
         </label>
+      )}
+      {expanded && onScope && (
+        <button
+          type="button"
+          className="p9-button surface-button scope-toggle"
+          aria-pressed={allDesk}
+          onClick={() => {
+            onScope(!allDesk);
+            input.current?.focus();
+          }}
+        >
+          All Desk
+        </button>
       )}
       <button
         ref={button}
@@ -171,7 +201,7 @@ export function matchingEntries(entries: SearchEntry[], needle: string) {
     );
     if (
       matchedSections?.length ||
-      [title, detail, date, source].some(matches) ||
+      [title, detail, date, source, entry.app, entry.keywords].some(matches) ||
       topics?.some((topic) => matches(topic.title))
     ) {
       results.push(sections ? { ...entry, sections: matchedSections } : entry);
@@ -201,14 +231,31 @@ export function SearchResults({
       {entries.length ? (
         <ol className="post-list" role="list">
           {entries.map(
-            ({ title, href, lang, detail, date, topics, source, sections }) => {
-              const time = (
+            ({
+              title,
+              href,
+              lang,
+              detail,
+              date,
+              topics,
+              source,
+              sections,
+              app,
+              launch,
+            }) => {
+              const time = date && (
                 <time dateTime={date}>{highlightMatches(date, needle)}</time>
               );
               return (
                 <li key={href} className={topics ? 'project-row' : undefined}>
-                  <a className="post-preview" href={href} data-astro-reload="">
+                  <a
+                    className="post-preview"
+                    href={href}
+                    data-desk-app={launch}
+                    data-astro-reload={launch ? undefined : ''}
+                  >
                     <div className="post-preview-copy">
+                      {app && <span className="desk-search-app">{app}</span>}
                       <h2 className="post-preview-title" lang={lang}>
                         {highlightMatches(title, needle)}
                       </h2>

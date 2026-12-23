@@ -6,6 +6,11 @@ lang: zh-CN
 publishedAt: '2026-12-23'
 topics:
   - agent-infrastructure
+projects:
+  akernel:
+    workType: engineering
+    repositories: [akernel, sandboxd]
+    components: [build, images]
 sources:
   - label: AKernel Buildx 插件与远端构建
     url: https://github.com/inclusionAI/AKernel/blob/251e80d04a094c8d5be09a6123c753cdec495eb9/builder/dind/buildx/README.md

@@ -17,7 +17,7 @@ const shellAssets = new Set(
     .map((path) => new URL(path, scope).pathname),
 );
 const pagePath =
-  /^\/(?:$|(?:blog|latest|brief|papers|prompts|github|research)(?:\/|$))/;
+  /^\/(?:$|(?:blog|latest|brief|papers|prompts|github|research|akernel)(?:\/|$))/;
 
 // A stable URL alone cannot tell us whether the previous shell's catalog is current.
 async function installCatalog(cache, url, integrity) {
@@ -91,8 +91,12 @@ async function remember(cacheName, request, response, limit) {
   );
 }
 
-async function readPage(event) {
+async function readPage(event, localPath) {
   const { request } = event;
+  // Workspace filters are applied in the browser to the same static HTML.
+  const key = /^\/akernel\/(?:work\/|timeline\/)?$/.test(localPath)
+    ? request.url.split('?')[0]
+    : request;
   let response;
   try {
     response = await fetch(request, { cache: 'no-cache' });
@@ -103,7 +107,7 @@ async function readPage(event) {
       ignoreSearch: true,
     });
     if (launchPage) return launchPage;
-    const cached = await caches.match(request, { cacheName: pageCache });
+    const cached = await caches.match(key, { cacheName: pageCache });
     if (cached) return cached;
     const offline = await caches.match(offlinePath, { cacheName: shellCache });
     if (!offline) return Response.error();
@@ -118,13 +122,13 @@ async function readPage(event) {
     response.headers.get('content-type')?.startsWith('text/html')
   ) {
     event.waitUntil(
-      remember(pageCache, request, response.clone(), 40).catch(() => {}),
+      remember(pageCache, key, response.clone(), 40).catch(() => {}),
     );
   } else if (response.status === 404 || response.status === 410) {
     event.waitUntil(
       caches
         .open(pageCache)
-        .then((cache) => cache.delete(request))
+        .then((cache) => cache.delete(key))
         .catch(() => {}),
     );
   }
@@ -169,7 +173,7 @@ self.addEventListener('fetch', (event) => {
     pagePath.test(localPath) &&
     (request.mode === 'navigate' || !request.destination)
   ) {
-    event.respondWith(readPage(event));
+    event.respondWith(readPage(event, localPath));
   } else if (catalogs.has(request.url)) {
     event.respondWith(readCatalog(request));
   } else if (shellAssets.has(pathname) && !request.headers.has('range')) {

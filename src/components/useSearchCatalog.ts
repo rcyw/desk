@@ -4,6 +4,7 @@ import type { BlogCatalog } from '../lib/blog';
 import { sitePath } from '../lib/site-path';
 
 const catalogs = {
+  desk: 'desk',
   post: 'blog',
   project: 'github',
   issue: 'brief',
@@ -62,9 +63,17 @@ function loadCatalog(kind: Kind) {
 export function useSearchCatalog(
   listing: Listing | undefined,
   searching: boolean,
+  allDesk: boolean,
 ) {
-  const kind = listing?.kind === 'item' ? undefined : listing?.kind;
-  const [catalog, setCatalog] = useState<Catalog | null>();
+  const kind = allDesk
+    ? 'desk'
+    : listing?.kind === 'item' || listing?.kind === 'record'
+      ? undefined
+      : listing?.kind;
+  const [result, setResult] = useState<{
+    key: Kind;
+    catalog: Catalog | null;
+  }>();
   useEffect(() => {
     if (!kind) return;
     const key = kind;
@@ -74,11 +83,12 @@ export function useSearchCatalog(
       const request = loadCatalog(key);
       request.then(
         (data) => {
-          if (active && request === pending.get(key)) setCatalog(data);
+          if (active && request === pending.get(key))
+            setResult({ key, catalog: data });
         },
         () => {
           if (active && searching && !pending.has(key))
-            setCatalog((previous) => previous ?? null);
+            setResult({ key, catalog: null });
         },
       );
     }
@@ -105,5 +115,5 @@ export function useSearchCatalog(
       sw?.removeEventListener('controllerchange', read);
     };
   }, [kind, searching]);
-  return catalog;
+  return result && result.key === kind ? result.catalog : undefined;
 }

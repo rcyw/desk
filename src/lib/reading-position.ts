@@ -7,6 +7,9 @@ export interface PromptView {
 }
 
 interface Position {
+  allDesk?: boolean;
+  expanded?: string[];
+  readingKey?: string;
   days?: RangeDays;
   prompts?: PromptView;
   path: string;
@@ -46,13 +49,13 @@ function pending(): Visit | undefined {
 // browser Back, while the tab-local copy travels through the reader's link.
 export function leaveList(position: Position) {
   remember({ ...position, source: location.pathname });
-  if (position.path === location.pathname) {
+  if (position.path.split(/[?#]/)[0] === location.pathname) {
     history.replaceState({ ...history.state, deskList: position }, '');
   }
 }
 
 export function resumeList(path: string): Position | undefined {
-  if (path !== location.pathname) return;
+  if (path.split(/[?#]/)[0] !== location.pathname) return;
   const previous = history.state?.deskList ?? pending();
   if (
     previous?.path !== path ||

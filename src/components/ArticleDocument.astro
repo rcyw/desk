@@ -1,4 +1,7 @@
 ---
+import { projectLinks } from '../lib/akernel';
+import type { AKernelNote } from '../lib/akernel-model';
+import { workspacePath } from '../lib/desk-apps';
 import { render } from 'astro:content';
 import type { CollectionEntry } from 'astro:content';
 import DocumentLayout from '../layouts/DocumentLayout.astro';
@@ -16,6 +19,7 @@ import '../styles/paper-document.css';
 
 interface Props {
   entry:
+    | AKernelNote
     | BlogPost
     | Brief
     | Paper
@@ -36,9 +40,14 @@ const library =
   entry.collection === 'posts' || entry.collection === 'briefs'
     ? undefined
     : entry.collection;
+const project =
+  entry.collection === 'briefs' || entry.collection === 'prompts'
+    ? undefined
+    : await projectLinks(entry);
 const isPrompt = library === 'prompts';
 const isProject = library === 'github';
 const libraryTypes = {
+  akernel: 'AKernel Note',
   github: 'Project Reference',
   papers: 'Paper Note',
   research: 'Research Note',
@@ -97,6 +106,12 @@ const secondaryUpdatedAt =
           >
             <PixelIcon name="folder" size={16} />
             {topics[0].data.title}
+          </a>
+        )}
+        {project && (
+          <a class="document-folder" href={workspacePath('overview')}>
+            <PixelIcon name="akernel" size={16} />
+            AKernel
           </a>
         )}
       </div>
@@ -168,6 +183,53 @@ const secondaryUpdatedAt =
           <Content />
         </div>
         {isPrompt && <PromptCopy />}
+
+        {project &&
+          (project.repositories.length > 0 ||
+            project.events.length > 0 ||
+            project.related?.length) && (
+            <section class="article-sources" aria-labelledby="project-heading">
+              <h2 id="project-heading" lang="en">
+                <a href={workspacePath('work')}>AKernel</a>
+              </h2>
+              {project.repositories.length > 0 && (
+                <nav class="article-topics" aria-label="Repositories" lang="en">
+                  {project.repositories.map((repo) => (
+                    <a
+                      class="document-folder"
+                      href={workspacePath('work') + '?repo=' + repo.id}
+                    >
+                      <PixelIcon name="folder" size={16} />
+                      {repo.title}
+                    </a>
+                  ))}
+                </nav>
+              )}
+              {project.events.length > 0 && (
+                <ul>
+                  {project.events.map((item) => (
+                    <li>
+                      <time datetime={item.eventAt}>{item.date}</time>
+                      {' · '}
+                      <a
+                        href={workspacePath('timeline') + '#event-' + item.id}
+                        lang={item.lang}
+                      >
+                        {item.title}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {project.related?.map((doc) => (
+                <p>
+                  <a href={doc.href} lang={doc.lang}>
+                    {doc.title}
+                  </a>
+                </p>
+              ))}
+            </section>
+          )}
 
         {sources && sources.length > 0 && (
           <section class="article-sources" aria-labelledby="sources-heading">

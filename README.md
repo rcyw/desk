@@ -13,6 +13,7 @@ Desk is a Platinum9-style web desktop built with Astro.
 - **Prompts** — Reusable templates for working with agents.
 - **GitHub** — Open-source project references for developers and agents.
 - **Research** — Research notes exploring questions raised by individual links.
+- **AKernel** — Engineering articles and debugging notes on AKernel.
 
 You can install Desk as a web app from your browser’s menu and read recently cached pages offline. On iPhone or iPad, choose **Add to Home Screen** from Safari’s Share menu and enable **Open as Web App**.
 
@@ -37,6 +38,7 @@ Use the content workflow to choose a writing guide, manage topics, and prepare e
 | GitHub project references | `content/github/<slug>.md` | `/desk/github/<slug>/` |
 | AI Brief daily issues | `content/briefs/YYYY/MM/YYYY-MM-DD.md` | `/desk/brief/YYYY-MM-DD/` |
 | Research notes | `content/research/<slug>.md` | `/desk/research/<slug>/` |
+| [AKernel workspace](docs/content-workflow/akernel.md) | Original article with `projects.akernel` in its frontmatter | `/desk/akernel/` |
 | Paper notes | `content/papers/<slug>.md` | `/desk/papers/<slug>/` |
 | Prompt collections | `content/prompts/<category>/<slug>.md` | `/desk/prompts/<slug>/` |
 

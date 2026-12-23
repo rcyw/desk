@@ -53,8 +53,8 @@
   }
 }
 
-/* Match initialIconPosition when fewer than seven icon rows fit. */
-@media (height < 592px), (pointer: coarse) and (height < 602px) {
+/* Match initialIconPosition when fewer than eight icon rows fit. */
+@media (height < 666px), (pointer: coarse) and (height < 676px) {
   .p9-desktop[data-viewport-ready='false'] .p9-window[data-app-id] {
     --blog-icon-inset: 194px;
   }
@@ -63,6 +63,12 @@
 @media (height < 370px), (pointer: coarse) and (height < 380px) {
   .p9-desktop[data-viewport-ready='false'] .p9-window[data-app-id] {
     --blog-icon-inset: 288px;
+  }
+}
+
+@media (height < 296px), (pointer: coarse) and (height < 306px) {
+  .p9-desktop[data-viewport-ready='false'] .p9-window[data-app-id] {
+    --blog-icon-inset: 382px;
   }
 }
 
@@ -215,6 +221,36 @@
   }
 }
 
+.blog-search .scope-toggle[aria-pressed='true'] {
+  background: #41416b;
+  color: white;
+  box-shadow:
+    inset 1px 1px #212138,
+    inset -1px -1px #8787a9;
+}
+.desk-search-app {
+  font: 12px/17px var(--p9-font);
+  color: var(--reading-muted);
+}
+@container blog (width < 520px) {
+  .blog-toolbar:has(.blog-search input)
+    > :not(
+      .blog-search,
+      .blog-toolbar-actions,
+      .prompt-filter,
+      .latest-ranges
+    ) {
+    display: none;
+  }
+  .blog-search label {
+    flex: 1;
+  }
+}
+@container blog (width < 350px) {
+  .blog-toolbar:has(.blog-search input) > :is(.prompt-filter, .latest-ranges) {
+    display: none;
+  }
+}
 @media (min-width: 600px) {
   .blog-toolbar-actions {
     display: none;
@@ -227,14 +263,26 @@
     justify-content: space-between;
   }
 }
-@media (max-width: 449px) {
+@media (max-width: 479px) {
   .blog-toolbar .blog-toolbar-actions .blog-toolbar-link {
     padding-inline: 1px;
   }
 }
 
-@media (max-width: 379px) {
+@media (max-width: 414px) {
   .blog-toolbar .blog-toolbar-actions .blog-toolbar-link {
+    padding-inline: 0;
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 379px) {
+  .blog-toolbar .blog-toolbar-actions {
+    justify-content: center;
+  }
+  .blog-toolbar .blog-toolbar-actions .blog-toolbar-link {
+    flex-basis: 25%;
+    justify-content: center;
     font: 600 11px/17px var(--p9-body-font);
   }
 }

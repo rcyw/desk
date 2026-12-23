@@ -1,0 +1,8 @@
+kind: overview
+title: AKernel
+lang: en
+description: Sample workspace
+repositories:
+  - id: sample
+    title: Sample
+    url: https://github.com/example/sample

@@ -1,0 +1,17 @@
+---
+import ArticleDocument from '../../../components/ArticleDocument.astro';
+import { readAKernelNotes } from '../../../lib/akernel';
+import type { AKernelNote } from '../../../lib/akernel-model';
+
+export async function getStaticPaths() {
+  return (await readAKernelNotes()).map((note) => ({
+    params: { slug: note.id.slice('notes/'.length) },
+    props: { note },
+  }));
+}
+interface Props {
+  note: AKernelNote;
+}
+---
+
+<ArticleDocument entry={Astro.props.note} />

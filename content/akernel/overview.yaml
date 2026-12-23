@@ -1,0 +1,17 @@
+kind: overview
+title: AKernel
+description: AKernel 的沙箱创建路径、工程实践和故障复盘。
+lang: zh-CN
+repositories:
+  - id: akernel
+    title: AKernel
+    url: https://github.com/inclusionAI/AKernel
+  - id: sandboxd
+    title: sandboxd
+    url: https://github.com/inclusionAI/sandboxd
+  - id: gvisor
+    title: gVisor
+    url: https://github.com/akernel-dev/gvisor
+  - id: distill-fs
+    title: distill-fs
+    url: https://github.com/inclusionAI/distill-fs

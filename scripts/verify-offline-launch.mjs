@@ -222,7 +222,7 @@ async function previewPage(t, engine, options) {
   t.after(() => server.stop());
   const browser = await engine.launch();
   t.after(() => browser.close());
-  const page = await browser.newPage({ ...options, serviceWorkers: 'block' });
+  const page = await browser.newPage({ serviceWorkers: 'block', ...options });
   const root = `http://127.0.0.1:${server.port}/desk/`;
   return { page, root };
 }
@@ -424,6 +424,7 @@ test('desktop windows use available height and clear wrapped icon columns', asyn
       'prompts',
       'github',
       'research',
+      'akernel',
     ]) {
       await page.goto(root + app + '/');
       await page.locator('.p9-desktop[data-viewport-ready="true"]').waitFor();
@@ -672,8 +673,12 @@ test('opening search leaves the compact toolbar and list in place', async (t) =>
     ['blog/', 390],
     ['blog/', 520],
     ['blog/', 1024],
+    ['prompts/', 320],
+    ['prompts/', 390],
     ['papers/', 460],
     ['research/', 470],
+    ['akernel/', 320],
+    ['akernel/', 390],
     ['github/', 525],
     ['brief/', 350],
   ]) {
@@ -683,7 +688,21 @@ test('opening search leaves the compact toolbar and list in place', async (t) =>
     await page.evaluate(() => document.fonts.ready);
     const initial = await list.boundingBox();
     await page.locator('.blog-search button').tap();
-    await page.getByRole('searchbox').waitFor();
+    const field = page.getByRole('searchbox');
+    await field.waitFor();
+    assert.ok(
+      await field.evaluate((el) => {
+        const style = getComputedStyle(el);
+        const ctx = document.createElement('canvas').getContext('2d');
+        ctx.font = style.fontSize + ' ' + style.fontFamily;
+        const padding =
+          parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+        return (
+          el.clientWidth - padding >= ctx.measureText(el.placeholder).width
+        );
+      }),
+      `Search placeholder clipped at ${width}px on /${path}`,
+    );
     assert.deepEqual(await list.boundingBox(), initial);
     await page.getByRole('button', { name: 'Close search' }).tap();
     assert.deepEqual(await list.boundingBox(), initial);
@@ -965,4 +984,233 @@ test('article checks resolve local targets, decode images and catch broken marku
       assert.ok(error.message.includes(text), error.message);
     return true;
   });
+});
+
+test('AKernel keeps the list in place while searching and resetting filters in mobile WebKit', async (t) => {
+  const { page, root } = await previewPage(t, webkit, devices['iPhone 13']);
+  await page.goto(root + 'akernel/');
+  await page.locator('.p9-desktop[data-viewport-ready="true"]').waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  const list = page.locator('#akernel-content');
+  const initial = await list.boundingBox();
+  await page.getByRole('button', { name: 'Search AKernel' }).tap();
+  const input = page.getByRole('searchbox', { name: 'Search AKernel' });
+  assert.equal(await input.getAttribute('placeholder'), 'Search AKernel');
+  assert.equal(await page.getByRole('button', { name: 'All Desk' }).count(), 0);
+  assert.deepEqual(await list.boundingBox(), initial);
+  await page.getByRole('button', { name: 'Close search' }).tap();
+  await page.getByLabel('Repository', { exact: true }).selectOption('gvisor');
+  await page.waitForURL(root + 'akernel/work/?repo=gvisor');
+  const first = list.locator('.ak-work').first();
+  await first.waitFor();
+  const filteredTop = (await first.boundingBox()).y;
+  const reset = list.getByRole('link', { name: 'Reset filters' });
+  await reset.tap();
+  await page.waitForURL(root + 'akernel/work/');
+  await reset.waitFor({ state: 'detached' });
+  assert.equal((await first.boundingBox()).y, filteredTop);
+  assert.equal(
+    await page.getByLabel('Repository', { exact: true }).inputValue(),
+    '',
+  );
+});
+
+test('AKernel only shows the reset icon for active filters, regardless of sort order', async (t) => {
+  const { page, root } = await openDesk(
+    t,
+    { viewport: { width: 666, height: 854 } },
+    'akernel/timeline/',
+  );
+  const reset = page.getByRole('link', { name: 'Reset filters' });
+  const order = page.locator('.ak-order');
+  assert.equal(await order.innerText(), 'Newest');
+  assert.equal(await reset.count(), 0);
+  await order.click();
+  await page.waitForURL(root + 'akernel/timeline/?order=asc');
+  await page.getByRole('link', { name: 'Sort newest first' }).waitFor();
+  assert.equal(await order.innerText(), 'Oldest');
+  assert.equal(await reset.count(), 0);
+  await page.getByLabel('Component').selectOption('runtime');
+  await reset.locator('svg').waitFor();
+  assert.equal(await reset.innerText(), '');
+  assert.equal(await order.innerText(), 'Oldest');
+  await reset.click();
+  await page.waitForURL(root + 'akernel/timeline/?order=asc');
+  await reset.waitFor({ state: 'detached' });
+  assert.equal(await page.getByLabel('Component').inputValue(), '');
+  assert.equal(await order.innerText(), 'Oldest');
+});
+
+test('AKernel restores search on the filtered URL after dropping unknown parameters', async (t) => {
+  const path = 'akernel/work/?repo=gvisor&component=storage';
+  const { page, root } = await openDesk(t, {}, path + '&unknown=value');
+  await page.getByRole('button', { name: 'Search AKernel' }).click();
+  const input = page.getByRole('searchbox');
+  await input.fill('Overlay');
+  await page
+    .locator('.ak-work a[href$="/blog/gvisor-overlay-mmap-lifetime/"]')
+    .click();
+  await page.locator('[data-back-to-list]').first().click();
+  await page.waitForURL(root + path);
+  await page.locator('[data-repository="gvisor"]').waitFor();
+  assert.equal(await input.inputValue(), 'Overlay');
+  assert.equal(await page.getByLabel('Component').inputValue(), 'storage');
+});
+
+test('AKernel icon, shared filters, history, article return and global search', async (t) => {
+  const { page, root } = await openDesk(
+    t,
+    { viewport: { width: 1280, height: 800 } },
+    'blog/',
+  );
+  page.setDefaultTimeout(6000);
+  const icon = page.locator('[data-icon-id="akernel"]');
+  await icon.dblclick();
+  await page.waitForURL(root + 'akernel/');
+  const main = page.locator('#akernel-content');
+  const toolbar = page.locator('[data-app-id=akernel] .blog-toolbar');
+  const repository = toolbar.getByRole('combobox', { name: 'Repository' });
+  await main.locator('.ak-article').first().waitFor();
+  const articles = await main
+    .locator('.ak-article')
+    .evaluateAll((links) => links.map((link) => link.href));
+  assert.equal(articles.length, new Set(articles).size);
+  assert.ok(articles.includes(root + 'blog/gvisor-overlay-mmap-lifetime/'));
+  await main.getByRole('link', { name: 'Debugging', exact: true }).click();
+  await page.waitForURL(root + 'akernel/work/?work=debugging');
+  await main.locator('.ak-work').first().waitFor();
+  await main.getByRole('link', { name: 'Reset filters' }).click();
+  await page.waitForURL(root + 'akernel/work/');
+  await repository.selectOption('gvisor');
+  await main.locator('[data-repository="gvisor"]').waitFor();
+  const filtered = page.url();
+  assert.ok(filtered.endsWith('?repo=gvisor'));
+  const queue = main.locator('a[href$="/blog/gvisor-mqueue-permissions/"]');
+  await queue.waitFor();
+  await main.getByLabel('Component').selectOption('storage');
+  await page.waitForURL(/component=storage/);
+  await queue.waitFor({ state: 'detached' });
+  await page.goBack();
+  await queue.waitFor();
+  await page.goForward();
+  await queue.waitFor({ state: 'detached' });
+  await main.getByLabel('Component').selectOption('');
+  await page.waitForURL(filtered);
+  await toolbar.getByRole('button', { name: 'Search AKernel' }).click();
+  const input = page.getByRole('searchbox');
+  await input.fill('#32');
+  await queue.waitFor({ state: 'detached' });
+  const article = main.locator(
+    'a[href$="/blog/gvisor-overlay-mmap-lifetime/"]',
+  );
+  await article.press('Enter');
+  await page.waitForURL(root + 'blog/gvisor-overlay-mmap-lifetime/');
+  for (const link of await page.locator('[data-back-to-list]').all()) {
+    assert.ok((await link.innerText()).includes('AKernel'));
+    assert.equal(await link.evaluate((el) => el.href), filtered);
+  }
+  await page.locator('[data-back-to-list]').last().click();
+  await page.waitForURL(filtered);
+  await main.locator('.ak-work a:focus').waitFor();
+  assert.equal(await input.inputValue(), '#32');
+  assert.equal(await queue.count(), 0);
+  await input.press('Escape');
+  await queue.waitFor();
+  await toolbar.getByRole('link', { name: 'Timeline', exact: true }).click();
+  await page.waitForURL(root + 'akernel/timeline/?repo=gvisor');
+  const include = main.getByLabel('Include publications');
+  if (await include.count()) await include.click();
+  await main.locator('.ak-publication a').first().waitFor();
+  await main.getByRole('link', { name: 'Sort oldest first' }).click();
+  await page.waitForURL(/order=asc/);
+  await main.getByRole('link', { name: 'Sort newest first' }).waitFor();
+  assert.equal(await repository.inputValue(), 'gvisor');
+  await main.locator('.ak-event').first().waitFor();
+  const dates = await main
+    .locator('.ak-event time')
+    .evaluateAll((times) => times.map((time) => time.dateTime.slice(0, 10)));
+  assert.deepEqual(dates, dates.toSorted());
+  await page.locator('[data-app-id=akernel] .blog-search button').click();
+  await input.fill('#32');
+  await article.waitFor();
+  assert.equal(await queue.count(), 0);
+  await input.press('Escape');
+  await page.goto(root + 'research/');
+  await page.locator('.p9-desktop[data-viewport-ready="true"]').waitFor();
+  await page.locator('.blog-search button').click();
+  await page.getByRole('button', { name: 'All Desk' }).click();
+  await input.fill('AKernel');
+  const hit = page.locator(
+    '.post-preview[href$="/blog/gvisor-mqueue-permissions/"]',
+  );
+  await hit.waitFor();
+  const paths = await page
+    .locator('.post-preview')
+    .evaluateAll((links) => links.map((a) => a.href));
+  assert.equal(paths.length, new Set(paths).size);
+  assert.ok(paths.includes(root + 'akernel/'));
+  await hit.click();
+  await page
+    .locator('[data-back-to-list]')
+    .first()
+    .getByText('Research')
+    .click();
+  await hit.waitFor();
+  assert.equal(await input.inputValue(), 'AKernel');
+  await page.getByRole('button', { name: 'All Desk', pressed: true }).click();
+  assert.equal(await hit.count(), 0);
+});
+
+test('AKernel searches visited pages offline without the All Desk catalog', async (t) => {
+  const { page, root } = await previewPage(t, chromium, {
+    ...devices['Pixel 7'],
+    serviceWorkers: 'allow',
+  });
+  page.setDefaultTimeout(8000);
+  await page.goto(root);
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  await page.goto(root + 'akernel/work/?repo=akernel&unknown=value');
+  await page.locator('[data-repository="akernel"]').waitFor();
+  const input = page.getByRole('searchbox');
+  await page.getByRole('button', { name: 'Search AKernel' }).tap();
+  await input.fill('DinD');
+  await page.locator('.ak-work mark').first().waitFor();
+  const catalog = root + 'search/desk.v1.json';
+  assert.equal(
+    await page.evaluate(async (url) => !!(await caches.match(url)), catalog),
+    false,
+  );
+  await page.context().setOffline(true);
+  const response = await page.goto(root + 'akernel/work/?repo=gvisor');
+  assert.equal(response.status(), 200);
+  assert.ok(response.fromServiceWorker());
+  await page.locator('[data-repository="gvisor"]').waitFor();
+  assert.equal(
+    await page.getByLabel('Repository', { exact: true }).inputValue(),
+    'gvisor',
+  );
+  await page.getByLabel('Component').selectOption('storage');
+  await page.waitForURL(/component=storage/);
+  await page.getByRole('button', { name: 'Search AKernel' }).tap();
+  await input.fill('DinD');
+  await page.locator('.ak-workspace .blog-empty').waitFor();
+  await input.fill('#32');
+  await page
+    .locator('.ak-work a[href$="/blog/gvisor-overlay-mmap-lifetime/"]')
+    .waitFor();
+  const missing = await page.goto(root + 'akernel/timeline/');
+  assert.equal(missing.status(), 503);
+
+  // All Desk is still available from Latest after opting in online.
+  for (const offline of [false, true]) {
+    await page.context().setOffline(offline);
+    await page.goto(root);
+    await page.locator('.p9-desktop[data-viewport-ready="true"]').waitFor();
+    await page.locator('.blog-search button').tap();
+    await page.getByRole('button', { name: 'All Desk' }).tap();
+    await input.fill('#32');
+    await page
+      .locator('.post-preview[href$="/blog/gvisor-overlay-mmap-lifetime/"]')
+      .waitFor();
+  }
 });

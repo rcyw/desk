@@ -13,6 +13,7 @@ Desk 是用 Astro 构建的 Platinum9 风格网页桌面。
 - **Prompts** — 与 Agent 协作时可复用的模板。
 - **GitHub** — 供开发者和 Agent 查阅的开源项目参考库。
 - **Research** — 从具体链接和问题出发的研究笔记。
+- **AKernel** — 工程实践与故障复盘。
 
 你可以从浏览器菜单将 Desk 安装为 Web App，也可以离线阅读最近缓存的页面。在 iPhone 或 iPad 上，从 Safari 的分享菜单中选择「添加到主屏幕」，并开启「作为 Web App 打开」。
 
@@ -26,6 +27,7 @@ Desk 是用 Astro 构建的 Platinum9 风格网页桌面。
 | GitHub 项目参考 | `content/github/<slug>.md` | `/desk/github/<slug>/` |
 | AI Brief 日报 | `content/briefs/YYYY/MM/YYYY-MM-DD.md` | `/desk/brief/YYYY-MM-DD/` |
 | Research 研究笔记 | `content/research/<slug>.md` | `/desk/research/<slug>/` |
+| [AKernel 工作区](docs/content-workflow/akernel.md) | 在原文的 frontmatter 中添加 `projects.akernel` | `/desk/akernel/` |
 | Papers 论文读解 | `content/papers/<slug>.md` | `/desk/papers/<slug>/` |
 | Prompts 模板 | `content/prompts/<category>/<slug>.md` | `/desk/prompts/<slug>/` |
 

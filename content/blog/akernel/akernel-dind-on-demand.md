@@ -6,6 +6,11 @@ lang: zh-CN
 publishedAt: '2026-12-23'
 topics:
   - agent-infrastructure
+projects:
+  akernel:
+    workType: engineering
+    repositories: [akernel, sandboxd, distill-fs]
+    components: [images, storage]
 sources:
   - label: AKernel DinD 接入与节点配置
     url: https://github.com/inclusionAI/AKernel/blob/bc70a94b7d980d379b472ba142fb1772269b4f46/builder/dind/README.md

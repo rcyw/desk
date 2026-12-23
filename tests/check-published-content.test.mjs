@@ -305,6 +305,21 @@ test('a deletion and Markdown assets remain outside the publication gate', (t) =
   assert.equal(result.status, 0, result.stderr);
 });
 
+test('AKernel overview changes require every workspace page without a browser', (t) => {
+  const repo = fixture(t);
+  repo.write('README', 'Test');
+  const base = repo.commit();
+  repo.write('content/akernel/overview.yaml', 'kind: overview');
+  repo.write('dist/akernel/index.html', 'Overview');
+  const missing = repo.check(base, '--worktree');
+  assert.equal(missing.status, 1);
+  assert.match(missing.stderr, /akernel\/work\/index.html/);
+  assert.match(missing.stderr, /akernel\/timeline\/index.html/);
+  repo.write('dist/akernel/work/index.html', 'Work');
+  repo.write('dist/akernel/timeline/index.html', 'Timeline');
+  assert.equal(repo.check(base, '--worktree').status, 0);
+});
+
 test('local verification includes untracked posts without changing the committed check', (t) => {
   const repo = fixture(t);
   repo.write('README.md', '# Desk\n');
@@ -314,4 +329,29 @@ test('local verification includes untracked posts without changing the committed
   assert.equal(repo.check(base, '--worktree').status, 1);
   repo.write('dist/blog/new/index.html', 'new');
   assert.equal(repo.check(base, '--worktree').status, 0);
+});
+
+test('AKernel events require their stable timeline anchor even after a rename', (t) => {
+  const repo = fixture(t);
+  repo.write('README.md', '# Test');
+  const base = repo.commit();
+  repo.write('content/akernel/events/opened.md', '# Opened');
+  repo.write('dist/akernel/timeline/index.html', '<h1>Timeline</h1>');
+  assert.equal(repo.check(base, '--worktree').status, 1);
+  repo.write(
+    'dist/akernel/timeline/index.html',
+    '<div id="event-opened"></div>',
+  );
+  assert.equal(repo.check(base, '--worktree').status, 0);
+  const previous = repo.commit();
+  repo.move(
+    'content/akernel/events/opened.md',
+    'content/akernel/events/renamed.md',
+  );
+  repo.commit();
+  repo.write(
+    'dist/akernel/timeline/index.html',
+    '<div id="event-renamed"></div>',
+  );
+  assert.match(repo.check(previous).stderr, /event-opened/);
 });

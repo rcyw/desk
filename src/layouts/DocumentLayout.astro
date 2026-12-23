@@ -2,6 +2,7 @@
 import { sitePath } from '../lib/site-path';
 import { topicHref, topicIndexes, type Topic } from '../lib/topics';
 import { deskApps } from '../lib/desk-apps';
+import { workspaceFilters } from '../lib/akernel-model';
 import { readingPositionKey } from '../lib/reading-position';
 import returnLinks from '../scripts/document-return.js?raw';
 import { PixelIcon } from '../platinum';
@@ -16,7 +17,7 @@ interface Props {
   kind: 'article' | 'note';
   topic?: Topic;
   issueDate?: string;
-  library?: 'papers' | 'prompts' | 'github' | 'research';
+  library?: 'papers' | 'prompts' | 'github' | 'research' | 'akernel';
 }
 
 const { title, description, lang, kind, topic, issueDate, library } =
@@ -37,8 +38,14 @@ const documentIcon =
   <script
     is:inline
     data-key={readingPositionKey}
-    data-list={app.entryPath}
-    data-latest={deskApps.latest.entryPath}
+    data-apps={JSON.stringify(
+      Object.entries(deskApps).map(([id, { entryPath, label }]) => [
+        id,
+        entryPath,
+        label,
+      ]),
+    )}
+    data-filters={JSON.stringify(workspaceFilters)}
     data-home={sitePath('/')}
     set:html={returnLinks}
   ></script>

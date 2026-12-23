@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, statSync } from 'node:fs';
+import { existsSync, statSync, readFileSync } from 'node:fs';
 import {
+  akernelId,
   briefId,
   libraryId,
   postId,
@@ -55,6 +56,7 @@ if (worktree) {
 
 function contentRoute(file, legacy = false) {
   const [folder, collection, ...parts] = file.split('/');
+  if (file === 'content/akernel/overview.yaml') return 'akernel';
   if (folder !== 'content' || parts.includes('assets') || !/\.md$/i.test(file))
     return;
 
@@ -68,6 +70,12 @@ function contentRoute(file, legacy = false) {
   }
 
   const entry = parts.join('/');
+  if (collection === 'akernel') {
+    const id = akernelId(entry);
+    const [kind, slug] = id.split('/');
+    if (kind === 'events') return 'akernel/timeline#event-' + slug;
+    return 'akernel/' + id;
+  }
   if (collection === 'prompts') {
     // Only pre-migration sources may have a flat filename.
     const slug =
@@ -88,11 +96,25 @@ function contentRoute(file, legacy = false) {
 }
 
 function checkPage(file, route, message) {
-  routes.add(route);
-  const page = statSync(`dist/${route}/index.html`, { throwIfNoEntry: false });
+  const [path, identifier] = route.split('#');
+  if (path === 'akernel') {
+    checkPage(file, 'akernel/work', message);
+    checkPage(file, 'akernel/timeline', message);
+  }
+  routes.add(path);
+  const output = `dist/${path}/index.html`;
+  const page = statSync(output, { throwIfNoEntry: false });
   if (!page?.isFile() || page.size === 0) {
-    console.error(`::error file=${file}::${message}`);
+    console.error(`::error file=${file}::${message} Missing ${output}.`);
     process.exitCode = 1;
+  } else if (identifier) {
+    const expected = 'id="' + identifier + '"';
+    if (!readFileSync(output, 'utf8').includes(expected)) {
+      console.error(
+        `::error file=${file}::Missing AKernel link or anchor ${identifier}. ${message}`,
+      );
+      process.exitCode = 1;
+    }
   }
 }
 
