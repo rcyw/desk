@@ -15,3 +15,6 @@ repositories:
   - id: distill-fs
     title: distill-fs
     url: https://github.com/inclusionAI/distill-fs
+  - id: buildkit-service
+    title: buildkit-service
+    url: https://github.com/inclusionAI/buildkit-service
