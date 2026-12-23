@@ -13,6 +13,7 @@ export type IconName =
   | 'github'
   | 'prompts'
   | 'research'
+  | 'akernel'
   | 'notes'
   | 'terminal'
   | 'trash'

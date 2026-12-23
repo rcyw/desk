@@ -11,6 +11,7 @@ import {
 } from '../lib/desk-apps';
 import PageLayout from './PageLayout.astro';
 import '../styles/blog.css';
+import '../styles/akernel.css';
 import '../styles/latest.css';
 import '../styles/prompts.css';
 import '../styles/brief.css';
@@ -34,6 +35,8 @@ const {
 } = Astro.props;
 const pathname = pagination?.path ?? Astro.url.pathname;
 const { entryPath, mainId, height } = deskApps[app];
+// WorkspaceTabs builds its own links from the active filters.
+const staticSections = listing?.kind === 'record' ? [] : deskSections[app];
 const mainList =
   pathname === entryPath || pathname.startsWith(`${entryPath}page/`);
 const desktopHeight =
@@ -59,7 +62,7 @@ function currentSection(href?: string) {
 >
   <DeskSurface app={app} height={desktopHeight} listing={listing}>
     <Fragment slot="views">
-      {deskSections[app].map(({ label, href }) => (
+      {staticSections.map(({ label, href }) => (
         <a
           class="p9-button surface-button"
           href={href ?? entryPath}

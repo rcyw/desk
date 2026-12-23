@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
@@ -31,6 +32,7 @@ import { DeskView, type DeskPage } from './DeskView';
 type DeskPages = Partial<Record<DeskApp, DeskPage>>;
 
 interface DeskPageState {
+  workspaceUrl: string;
   pages: DeskPages;
   currentPage: DeskPage;
   activatePage: (page: DeskPage) => void;
@@ -113,12 +115,18 @@ function PageWindow({
   desktop: { activeWindowId },
 }: AppWindowProps) {
   const app = appId as DeskApp;
-  const { pages, currentPage, activatePage } = useContext(PagesContext)!;
+  const { pages, currentPage, activatePage, workspaceUrl } =
+    useContext(PagesContext)!;
   const page = pages[app];
   return page ? (
     <DeskView
       key={canonicalDeskPath(page.path)}
       page={page}
+      address={
+        app === 'akernel' && workspaceUrl.split(/[?#]/)[0] === page.path
+          ? workspaceUrl
+          : page.path
+      }
       shaded={shaded}
       active={activeWindowId === id}
       onLaunch={(id, path) => {
@@ -134,6 +142,23 @@ export function Desk({ page }: { page: DeskPage }) {
   const [cachedPages, setCachedPages] = useState<DeskPages>({
     [page.app]: page,
   });
+  // Persist the last shareable URL even when another app owns the address bar.
+  const [workspaceUrl, setWorkspaceUrl] = useState('');
+  useLayoutEffect(() => {
+    function update() {
+      if (location.pathname.startsWith(deskApps.akernel.entryPath))
+        setWorkspaceUrl(location.pathname + location.search + location.hash);
+    }
+    update();
+    document.addEventListener('astro:after-swap', update);
+    window.addEventListener('hashchange', update);
+    window.addEventListener('popstate', update);
+    return () => {
+      document.removeEventListener('astro:after-swap', update);
+      window.removeEventListener('hashchange', update);
+      window.removeEventListener('popstate', update);
+    };
+  }, []);
   const [stripExpanded, setStripExpanded] = useState(true);
   const [showPaperBird, setShowPaperBird] = useState(false);
   const pages = { ...cachedPages, [page.app]: page };
@@ -185,9 +210,14 @@ export function Desk({ page }: { page: DeskPage }) {
   const launchApplication = useCallback(
     (app: DeskApp) => {
       if (page.app === app) activatePage(page);
-      else void navigate(cachedPages[app]?.path ?? deskApps[app].entryPath);
+      else
+        void navigate(
+          (app === 'akernel' && workspaceUrl) ||
+            cachedPages[app]?.path ||
+            deskApps[app].entryPath,
+        );
     },
-    [activatePage, cachedPages, page],
+    [activatePage, cachedPages, page, workspaceUrl],
   );
 
   const openApplication = useCallback(
@@ -269,7 +299,9 @@ export function Desk({ page }: { page: DeskPage }) {
   }, [cachedPages, launchApplication, openApplication]);
 
   return (
-    <PagesContext.Provider value={{ pages, currentPage: page, activatePage }}>
+    <PagesContext.Provider
+      value={{ pages, currentPage: page, activatePage, workspaceUrl }}
+    >
       <Desktop
         apps={apps}
         icons={deskAppIds.map((app) => ({

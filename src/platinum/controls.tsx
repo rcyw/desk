@@ -6,6 +6,23 @@ import type {
 } from 'react';
 import type { IconName } from './types';
 
+export function SelectArrow() {
+  return (
+    <svg
+      aria-hidden="true"
+      width="9"
+      height="5"
+      viewBox="0 0 9 5"
+      shapeRendering="crispEdges"
+    >
+      <path
+        fill="currentColor"
+        d="M0 0h9v1H8v1H7v1H6v1H5v1H4V4H3V3H2V2H1V1H0z"
+      />
+    </svg>
+  );
+}
+
 /** Desktop icons on a 32-cell grid with single-cell outlines and bevel highlights. */
 export function PixelIcon({
   name,
@@ -225,6 +242,25 @@ export function PixelIcon({
             fill="#4d3945"
             d="M10 12h2v2h2v2h2v2h-2v2h-2v2h-2v-4h2v-2h-2zm8 8h4v2h-4z"
           />
+        </g>
+      ) : name === 'akernel' ? (
+        <g>
+          <path fill="#4d495d" d="M5 8h25v22H5z" />
+          <path {...common} fill="#c6c6d4" d="M2.5 7.5l5-5h18l4 5v19h-27z" />
+          <path fill="white" d="M4 7l4-4h16l3 4z" />
+          {(size <= 16 ? [6, 17] : [6, 14, 22]).map((y) => (
+            <g
+              key={y}
+              transform={`translate(2 ${y}) scale(1 ${size <= 16 ? 1.25 : 1})`}
+            >
+              <path fill="#22212e" d="M0 0h28v8H0z" />
+              <path fill="#aaa9bd" d="M1 1h26v6H1z" />
+              <path fill="#dadbe6" d="M1 1h25v5H1z" />
+              <path fill="white" d="M1 1h25v1H2v4H1z" />
+              <path fill="#464559" d="M4 3h12v2H4zM20 2h5v4h-5z" />
+              <path fill="#5ce67b" d="M21 3h3v2h-3z" />
+            </g>
+          ))}
         </g>
       ) : name === 'research' ? (
         <g stroke="none">

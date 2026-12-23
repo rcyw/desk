@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import SiteLayout from '../layouts/SiteLayout.astro';
+import { readAKernelNotes, noteHref } from '../lib/akernel';
 import { postHref } from '../lib/blog';
 import { briefHref } from '../lib/briefs';
 import { projectHref } from '../lib/github';
@@ -29,6 +30,18 @@ const lists = await Promise.all(
       updated: !!data.updatedAt && data.updatedAt > data.publishedAt,
     }));
   }),
+);
+lists.push(
+  (await readAKernelNotes())
+    .filter((note) => note.data.latest)
+    .map(({ id, data }): LatestEntry => ({
+      app: 'akernel',
+      href: noteHref(id),
+      title: data.title,
+      lang: data.lang,
+      date: data.updatedAt ?? data.publishedAt,
+      updated: !!data.updatedAt && data.updatedAt > data.publishedAt,
+    })),
 );
 const today = siteDay().today;
 const entries = lists

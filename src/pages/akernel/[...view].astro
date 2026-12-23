@@ -1,0 +1,39 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import { readWorkspace } from '../../lib/akernel';
+import {
+  workspaceViews,
+  type View,
+  type Workspace,
+} from '../../lib/akernel-model';
+
+export async function getStaticPaths() {
+  const workspace = await readWorkspace();
+  return workspaceViews.map((view) => ({
+    params: { view: view === 'overview' ? undefined : view },
+    props: { workspace, view },
+  }));
+}
+interface Props {
+  workspace: Workspace;
+  view: View;
+}
+const { workspace, view } = Astro.props;
+const title = {
+  overview: 'AKernel',
+  timeline: 'Timeline — AKernel',
+  work: 'Work — AKernel',
+}[view];
+const description = {
+  overview: workspace.overview.description,
+  timeline: '按时间查阅 AKernel 工程记录和文章首发。',
+  work: '按仓库、组件和工作类型阅读 AKernel 的文章与维护笔记。',
+}[view];
+---
+
+<SiteLayout
+  app="akernel"
+  title={title}
+  description={description}
+  listing={{ kind: 'record', view, workspace }}
+/>

@@ -6,6 +6,11 @@ lang: zh-CN
 publishedAt: '2026-12-22'
 topics:
   - linux-systems
+projects:
+  akernel:
+    workType: debugging
+    repositories: [gvisor, akernel, sandboxd]
+    components: [runtime, storage]
 sources:
   - label: 'AKernel Issue #238 · MySQL 启动故障与验证结果'
     url: https://github.com/inclusionAI/AKernel/issues/238

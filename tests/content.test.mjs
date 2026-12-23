@@ -154,7 +154,59 @@ sources:
         readPage(articlePath),
       ]);
       await t.test(
-        'Latest indexes all six article collections without topic pages',
+        'AKernel renders notes once and keeps index records out of Latest',
+        async () => {
+          const path = '/desk/akernel/';
+          const [start, work, timeline, note, featured, latest, search] =
+            await Promise.all(
+              [
+                path,
+                path + 'work/',
+                path + 'timeline/',
+                path + 'notes/sample/',
+                path + 'notes/featured/',
+                '/desk/latest/',
+                '/desk/search/desk.v1.json',
+              ].map((p) => readPage(p)),
+            );
+          assert.match(home, /data-icon-id="akernel"/);
+          assert.match(
+            start,
+            /href="\/desk\/akernel\/work\/\?work=engineering"/,
+          );
+          assert.match(start, /href="\/desk\/akernel\/notes\/sample\/"/);
+          assert.match(start, /href="\/desk\/akernel\/notes\/featured\/"/);
+          assert.doesNotMatch(start, /Maintainer|@rcyw/);
+          assert.match(work, /href="\/desk\/akernel\/notes\/sample\/"/);
+          assert.match(timeline, /id="event-first"/);
+          assert.match(timeline, /Nov 2/);
+          assert.match(note, /Standalone body/);
+          assert.doesNotMatch(
+            featured,
+            /aria-label="Repositories"|id="project-heading"/,
+          );
+          assert.match(note, /href="\/desk\/akernel\/timeline\/#event-first"/);
+          assert.ok(latest.includes(path + 'notes/featured/'));
+          assert.ok(!latest.includes(path + 'notes/sample/'));
+          assert.ok(!latest.includes('Reported issue'));
+          const { entries } = JSON.parse(search);
+          for (const href of [
+            path,
+            path + 'notes/sample/',
+            path + 'notes/featured/',
+            '/desk/blog/published-note/',
+            '/desk/github/published-note/',
+          ])
+            assert.equal(
+              entries.filter((entry) => entry.href === href).length,
+              1,
+              href,
+            );
+          assert.doesNotMatch(search, /Standalone body|Reported issue/);
+        },
+      );
+      await t.test(
+        'Latest indexes the original collections without topic pages',
         async () => {
           const latest = await readPage('/desk/latest/');
           // With Dec 1 as the newest date, Nov 2 is the inclusive 30-day boundary.

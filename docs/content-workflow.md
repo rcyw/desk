@@ -6,6 +6,7 @@
 | --- | --- |
 | 写博客、读解一篇原文，或移动已有博文及配图 | [Blog 文章](content-workflow/blog.md) |
 | 从一条链接出发，追查某项变化的机制、证据和适用条件 | [Research 研究笔记](content-workflow/research.md) |
+| 关联 AKernel 原文、归档工程短记、维护仓库或记录跨仓事件 | [AKernel 维护工作区](content-workflow/akernel.md) |
 | 为一个仓库建立或更新项目参考 | [GitHub 项目参考](content-workflow/github.md) |
 | 阅读论文并在 Papers 写作或更新读解 | [Papers 论文读解](content-workflow/papers.md) |
 | 整理可复制的提示词，或更新已有模板 | [Prompts 模板](content-workflow/prompts.md) |
@@ -40,6 +41,6 @@ Bot 可根据审阅意见修稿、重跑检查并更新 PR。常规栏目如需�
 
 ### 文章渲染检查与耗时
 
-首次运行前按[仓库验证说明](../README.md#verification)准备浏览器。仅修改或删除 `assets/<slug>/` 下的配图也会检查对应文章。检查包括唯一的非空主标题、正文标题层级和锚点、站内链接与片段、本地图片解码，以及 Mermaid 图的数量和 SVG 尺寸。检查不会请求外部链接，也不会遍历未改动的旧文。仍需预览列表入口、移动端布局和图表的明暗对比度。
+首次运行前按[仓库验证说明](../README.md#verification)准备浏览器。仅修改或删除 `assets/<slug>/` 下的配图也会检查对应文章。检查包括唯一的非空主标题、正文标题层级和锚点、站内链接与片段、本地图片解码，以及 Mermaid 图的数量和 SVG 尺寸。AKernel 工作区会检查列表页和站内链接，工程事件另查时间线锚点，短记按文章检查。检查不会请求外部链接，也不会遍历未改动的旧文。仍需预览列表入口、移动端布局和图表的明暗对比度。
 
 在 `pnpm verify` 输出或 GitHub Actions 运行摘要查看验证范围、各命令耗时和结果。发布路径检查的耗时包含文章渲染。CI 另列从环境准备到上传产物的构建耗时，不含排队和部署。比较耗时时先区分 `content`、`docs` 和 `full`，再看文章和图表数量。

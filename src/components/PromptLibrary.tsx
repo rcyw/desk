@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { SelectArrow } from '../platinum';
 import type { PromptView } from '../lib/reading-position';
 import type { SearchEntry } from './ListSearch';
 import { promptCategories, type PromptCategory } from '../lib/content-paths';
@@ -58,23 +59,6 @@ export function promptSearchEntries(
   }));
 }
 
-function CategoryArrow() {
-  return (
-    <svg
-      aria-hidden="true"
-      width="9"
-      height="5"
-      viewBox="0 0 9 5"
-      shapeRendering="crispEdges"
-    >
-      <path
-        fill="currentColor"
-        d="M0 0h9v1H8v1H7v1H6v1H5v1H4V4H3V3H2V2H1V1H0z"
-      />
-    </svg>
-  );
-}
-
 export function PromptFilters({
   value,
   onChange,
@@ -110,7 +94,7 @@ export function PromptFilters({
             </option>
           ))}
         </select>
-        <CategoryArrow />
+        <SelectArrow />
       </span>
     </>
   );
@@ -157,7 +141,7 @@ export function PromptLibrary({
                     onToggle(category);
                   }}
                 >
-                  <CategoryArrow />
+                  <SelectArrow />
                   {label}
                   <span>
                     {group.length}{' '}

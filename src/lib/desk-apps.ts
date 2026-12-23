@@ -1,4 +1,5 @@
 import { sitePath } from './site-path';
+import { workspaceViews, type View } from './akernel-model';
 import { topicIndexes } from './topics';
 import type { IconName } from '../platinum/types';
 
@@ -14,6 +15,7 @@ export const deskAppIds = [
   'prompts',
   'github',
   'research',
+  'akernel',
 ] as const;
 export type DeskApp = (typeof deskAppIds)[number];
 
@@ -147,6 +149,22 @@ export const deskApps = {
     xShift: -6,
     cascade: 44,
   },
+  akernel: {
+    label: 'AKernel',
+    entryPath: sitePath('/akernel/'),
+    mainId: 'akernel-content',
+    icon: 'akernel',
+    width: 960,
+    height: 560,
+    large: {
+      widthPercent: 76,
+      heightPercent: 75,
+      maxWidth: 1200,
+      maxHeight: 800,
+    },
+    xShift: -6,
+    cascade: 22,
+  },
 } as const satisfies Record<DeskApp, DeskAppConfig>;
 
 // The launcher and Latest share one view. Keep the actual URL for article returns.
@@ -161,7 +179,18 @@ interface DeskSection {
   href?: string;
 }
 
+export function workspacePath(view: View) {
+  return deskApps.akernel.entryPath + (view === 'overview' ? '' : view + '/');
+}
+
+export const akernelSections = workspaceViews.map((view) => ({
+  view,
+  label: view[0].toUpperCase() + view.slice(1),
+  href: view === 'overview' ? undefined : workspacePath(view),
+}));
+
 export const deskSections: Record<DeskApp, DeskSection[]> = {
+  akernel: akernelSections,
   latest: [],
   blog: [{ label: 'Posts' }, { label: 'Topics', href: topicIndexes.blog }],
   brief: [

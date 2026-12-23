@@ -7,6 +7,11 @@ publishedAt: '2026-11-30'
 topics:
   - linux-systems
   - agent-infrastructure
+projects:
+  akernel:
+    workType: architecture
+    repositories: [sandboxd]
+    components: [lifecycle, networking]
 sources:
   - label: 'OCI Runtime Specification · Mounts'
     url: https://github.com/opencontainers/runtime-spec/blob/v1.3.0/config.md#mounts

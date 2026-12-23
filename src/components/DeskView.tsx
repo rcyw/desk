@@ -10,6 +10,11 @@ import {
   usePromptLibrary,
   promptSearchEntries,
 } from './PromptLibrary';
+import {
+  AKernelWorkspace,
+  WorkspaceTabs,
+  selectRecords,
+} from './AKernelWorkspace';
 import { BlogPosts } from './BlogPosts';
 import { useSearchCatalog } from './useSearchCatalog';
 import {
@@ -31,12 +36,13 @@ export interface DeskPage {
 
 interface Props {
   page: DeskPage;
+  address: string;
   active: boolean;
   shaded: boolean;
   onLaunch: (app: DeskApp, path: string) => void;
 }
 
-export function DeskView({ page, active, shaded, onLaunch }: Props) {
+export function DeskView({ page, address, active, shaded, onLaunch }: Props) {
   const { listing, app } = page;
   const { label, mainId } = deskApps[app];
   const content = useRef<HTMLDivElement>(null);
@@ -44,6 +50,23 @@ export function DeskView({ page, active, shaded, onLaunch }: Props) {
   const beforeSearch = useRef(0);
   const [query, setQuery] = useState('');
   const needle = query.trim().toLowerCase();
+  const [allDesk, setAllDesk] = useState(false);
+  const selection = useMemo(
+    () =>
+      listing?.kind === 'record'
+        ? selectRecords(
+            listing,
+            address.split('?')[1]?.split('#')[0] ?? '',
+            needle,
+          )
+        : undefined,
+    [listing, address, needle],
+  );
+  const globalSearch = allDesk && !!needle;
+  function changeScope(value: boolean) {
+    if (needle) position.current = 0;
+    setAllDesk(value);
+  }
   const [selectedDays, setDays] = useState<RangeDays>();
   const latest = useLatest(
     listing?.kind === 'item' ? listing : undefined,
@@ -64,7 +87,7 @@ export function DeskView({ page, active, shaded, onLaunch }: Props) {
     view: { filter, collapsed },
   } = library;
   const blog = listing?.kind === 'post' ? listing : undefined;
-  const index = useSearchCatalog(listing, !!needle);
+  const index = useSearchCatalog(listing, !!needle, allDesk);
   const blogIndex = index && 'posts' in index ? index : undefined;
   const posts = needle
     ? blogIndex?.posts.filter((post) =>
@@ -74,6 +97,7 @@ export function DeskView({ page, active, shaded, onLaunch }: Props) {
   const scope = listing && 'scope' in listing ? listing.scope : undefined;
   const entries = index && 'entries' in index ? index.entries : undefined;
   const scoped = useMemo(() => {
+    if (allDesk) return entries;
     if (collections && entries)
       return promptSearchEntries(collections, entries);
     return scope
@@ -86,21 +110,38 @@ export function DeskView({ page, active, shaded, onLaunch }: Props) {
             topics: entry.topics?.filter((topic) => topic.id !== scope.id),
           }))
       : entries;
-  }, [entries, scope, collections]);
+  }, [entries, scope, collections, allDesk]);
   const results =
     scoped && needle ? matchingEntries(scoped, needle) : undefined;
   const searchStatus =
-    listing && !latest && needle && !index
+    listing && !selection && (allDesk || !latest) && needle && !index
       ? index === null
         ? 'Search unavailable. Close and reopen search to retry.'
         : 'Loading search…'
       : undefined;
-  const count = results?.length ?? posts?.length ?? 0;
+  const count = results?.length ?? selection?.count ?? posts?.length ?? 0;
 
-  const focusArticle = useRef<string | undefined>(undefined);
+  const pendingReturn = useRef<ReturnType<typeof resumeList>>(undefined);
   useLayoutEffect(() => {
-    const saved = resumeList(page.path);
-    if (!saved) return;
+    const saved = resumeList(address);
+    pendingReturn.current = saved;
+    if (!saved) {
+      if (app === 'akernel') {
+        position.current = 0;
+        const main = content.current!;
+        main.scrollTop = 0;
+        const anchor = address.split('#')[1];
+        if (anchor?.startsWith('event-')) {
+          const target = document.getElementById(anchor);
+          const detail = target?.querySelector('details');
+          if (detail) detail.open = true;
+          target?.scrollIntoView({ block: 'nearest' });
+          position.current = main.scrollTop;
+        }
+      }
+      return;
+    }
+    if (!selection) setAllDesk(!!saved.allDesk);
     position.current = saved.top;
     if (saved.days && ranges.includes(saved.days)) setDays(saved.days);
     if (saved.prompts && listing?.kind === 'prompt')
@@ -109,27 +150,39 @@ export function DeskView({ page, active, shaded, onLaunch }: Props) {
       beforeSearch.current = saved.beforeSearch ?? 0;
       setQuery(saved.query);
     }
-    if (saved.keyboard)
-      focusArticle.current = saved.article + (saved.hash ?? '');
-  }, [page.path, listing]);
+  }, [address, app]);
 
   useLayoutEffect(() => {
-    if (focusArticle.current && !searchStatus) {
-      // Wait for the original search results before returning keyboard focus.
-      const frame = requestAnimationFrame(() => {
-        const article = focusArticle.current;
-        focusArticle.current = undefined;
-        if (document.activeElement !== document.body) return;
-        const links = content.current!.querySelectorAll<HTMLAnchorElement>(
-          'a[data-astro-reload]',
-        );
-        [...links]
-          .find((link) => link.pathname + link.hash === article)
-          ?.focus({ preventScroll: true });
-      });
-      return () => cancelAnimationFrame(frame);
+    // Restore the exact row only once its original results have rendered.
+    const saved = pendingReturn.current;
+    if (!saved || saved.query !== query || searchStatus) return;
+    for (const id of saved.expanded ?? []) {
+      const details = document.getElementById(id)?.querySelector('details');
+      if (details) details.open = true;
     }
-  }, [page.path, searchStatus]);
+    if (!saved.keyboard) {
+      pendingReturn.current = undefined;
+      return;
+    }
+    const frame = requestAnimationFrame(() => {
+      pendingReturn.current = undefined;
+      if (document.activeElement !== document.body) return;
+      const links = content.current!.querySelectorAll<HTMLAnchorElement>(
+        'a[data-astro-reload]',
+      );
+      const article = saved.article + (saved.hash ?? '');
+      [...links]
+        .find(
+          (link) =>
+            link.pathname + link.hash === article &&
+            (!saved.readingKey ||
+              link.closest<HTMLElement>('[data-reading-key]')?.dataset
+                .readingKey === saved.readingKey),
+        )
+        ?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [address, query, searchStatus]);
 
   useLayoutEffect(() => {
     if (searchStatus) return;
@@ -150,7 +203,7 @@ export function DeskView({ page, active, shaded, onLaunch }: Props) {
       document.removeEventListener('astro:before-swap', remember);
       document.removeEventListener('astro:after-swap', restore);
     };
-  }, [active, shaded, query, days, filter, searchStatus]);
+  }, [active, shaded, query, days, filter, searchStatus, address, allDesk]);
 
   function handleLink(event: MouseEvent) {
     if (
@@ -167,7 +220,17 @@ export function DeskView({ page, active, shaded, onLaunch }: Props) {
     if (!link || link.origin !== location.origin) return;
     if (link.hasAttribute('data-astro-reload')) {
       leaveList({
-        path: page.path,
+        path: address,
+        allDesk: allDesk || undefined,
+        readingKey:
+          link.closest<HTMLElement>('[data-reading-key]')?.dataset.readingKey,
+        expanded: selection?.events.length
+          ? [
+              ...content.current!.querySelectorAll(
+                '.ak-event:has(details[open])',
+              ),
+            ].map((row) => row.id)
+          : undefined,
         article: link.pathname,
         hash: link.hash,
         days: selectedDays,
@@ -190,7 +253,9 @@ export function DeskView({ page, active, shaded, onLaunch }: Props) {
       data-searching={needle ? true : undefined}
     >
       <nav className="blog-toolbar" aria-label={label + ' navigation'}>
-        {latest ? (
+        {selection ? (
+          <WorkspaceTabs {...selection} />
+        ) : latest ? (
           <LatestRanges days={latest.days} onDays={changeDays} />
         ) : collections ? (
           <PromptFilters
@@ -210,6 +275,8 @@ export function DeskView({ page, active, shaded, onLaunch }: Props) {
         {listing && (
           <ListSearch
             listing={listing}
+            allDesk={allDesk}
+            onScope={selection ? undefined : changeScope}
             total={
               latest?.total ??
               collections?.length ??
@@ -248,13 +315,19 @@ export function DeskView({ page, active, shaded, onLaunch }: Props) {
         id={mainId}
         tabIndex={-1}
       >
-        {latest ? (
+        {selection ? (
+          <AKernelWorkspace {...selection} />
+        ) : latest && !globalSearch ? (
           <div className="blog-page latest-page">
             <LatestList view={latest} onDays={changeDays} needle={needle} />
           </div>
         ) : results ? (
           <div className="blog-page">
-            <SearchResults scope={scope} entries={results} needle={needle} />
+            <SearchResults
+              scope={allDesk ? undefined : scope}
+              entries={results}
+              needle={needle}
+            />
           </div>
         ) : searchStatus ? (
           <div className="blog-page">
@@ -283,7 +356,7 @@ export function DeskView({ page, active, shaded, onLaunch }: Props) {
         )}
       </div>
       <footer className="reading-footer blog-footer">
-        {latest ? (
+        {latest && !globalSearch ? (
           <LatestCount view={latest} />
         ) : (
           listing && (
@@ -291,9 +364,11 @@ export function DeskView({ page, active, shaded, onLaunch }: Props) {
               {searchStatus ??
                 (needle
                   ? `${count} ${count === 1 ? 'match' : 'matches'}`
-                  : collections
-                    ? `${collections.length} ${collections.length === 1 ? 'collection' : 'collections'}`
-                    : '')}
+                  : selection
+                    ? `${count} ${count === 1 ? 'item' : 'items'}`
+                    : collections
+                      ? `${collections.length} ${collections.length === 1 ? 'collection' : 'collections'}`
+                      : '')}
             </output>
           )
         )}

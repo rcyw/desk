@@ -6,6 +6,11 @@ lang: zh-CN
 publishedAt: '2026-12-17'
 topics:
   - linux-systems
+projects:
+  akernel:
+    workType: debugging
+    repositories: [gvisor]
+    components: [runtime]
 sources:
   - label: 'akernel-dev/gvisor · #25 的故障与验证记录'
     url: https://github.com/akernel-dev/gvisor/pull/25
