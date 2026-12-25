@@ -1085,7 +1085,7 @@ test('AKernel icon, shared filters, history, article return and global search', 
   await main.locator('[data-repository="gvisor"]').waitFor();
   const filtered = page.url();
   assert.ok(filtered.endsWith('?repo=gvisor'));
-  const queue = main.locator('a[href$="/blog/gvisor-mqueue-permissions/"]');
+  const queue = main.locator('a[href$="/blog/akernel-dind-mqueue/"]');
   await queue.waitFor();
   await main.getByLabel('Component').selectOption('storage');
   await page.waitForURL(/component=storage/);
@@ -1140,9 +1140,7 @@ test('AKernel icon, shared filters, history, article return and global search', 
   await page.locator('.blog-search button').click();
   await page.getByRole('button', { name: 'All Desk' }).click();
   await input.fill('AKernel');
-  const hit = page.locator(
-    '.post-preview[href$="/blog/gvisor-mqueue-permissions/"]',
-  );
+  const hit = page.locator('.post-preview[href$="/blog/akernel-dind-mqueue/"]');
   await hit.waitFor();
   const paths = await page
     .locator('.post-preview')
