@@ -6,6 +6,9 @@ repositories:
   - id: akernel
     title: AKernel
     url: https://github.com/inclusionAI/AKernel
+  - id: agent-dx
+    title: Agent DX
+    url: https://github.com/openJiuwen-ai/agent-dx
   - id: sandboxd
     title: sandboxd
     url: https://github.com/inclusionAI/sandboxd
