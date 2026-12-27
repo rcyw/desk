@@ -444,6 +444,17 @@
   overflow-wrap: anywhere;
 }
 
+.tagged-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 6px;
+}
+
+.tagged-title .post-preview-title {
+  margin-inline-end: auto;
+}
+
 .post-preview-title,
 .post-preview-copy h2 {
   margin: 0;

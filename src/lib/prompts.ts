@@ -31,21 +31,27 @@ export async function promptCatalog() {
     prompts.map(async (prompt) => {
       const { id, data } = prompt;
       const { headings } = await render(prompt);
-      const summary = {
+      const entry = {
         href: promptHref(id),
-        category: promptPath(id).category,
         title: data.title,
+        ...(data.tags && { tags: data.tags }),
         lang: data.lang,
         detail: data.description,
         date: data.updatedAt ?? data.publishedAt,
-        // Each H2 introduces one template, including any translated versions.
-        count: headings.filter(({ depth }) => depth === 2).length,
       };
       return {
-        summary,
-        sections: headings
-          .filter(({ depth }) => depth === 2 || depth === 3)
-          .map(({ text, slug }) => ({ title: text, slug })),
+        summary: {
+          ...entry,
+          category: promptPath(id).category,
+          // Each H2 introduces one template, including any translated versions.
+          count: headings.filter(({ depth }) => depth === 2).length,
+        },
+        search: {
+          ...entry,
+          sections: headings
+            .filter(({ depth }) => depth === 2 || depth === 3)
+            .map(({ text, slug }) => ({ title: text, slug })),
+        },
       };
     }),
   );

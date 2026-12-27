@@ -1,5 +1,6 @@
 ---
-title: Three.js · 1996 年上海弄堂的夏天
+title: 1996 年上海弄堂的夏天
+tags: [Three.js]
 description: 在 The Long Summer 里走进石库门弄堂。风掀起床单，车铃响了，父亲和自行车的影子先落在白棉布上。
 lang: zh-CN
 publishedAt: '2026-12-26'

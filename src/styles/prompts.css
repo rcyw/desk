@@ -73,13 +73,17 @@
   grid-column: 1;
 }
 .prompt-count {
-  font: 12px/17px var(--p9-font);
+  font: 400 calc(0.6875rem * var(--reading-scale)) / 1.45 var(--p9-body-font);
   color: var(--reading-muted);
   white-space: nowrap;
 }
 @container blog (width < 540px) {
+  .blog-page.prompt-library {
+    padding-inline: 8px;
+  }
   .prompt-library .post-preview {
-    padding-inline: 5px;
+    padding-inline: 4px;
+    column-gap: 6px;
   }
   .prompt-library .post-preview p {
     grid-column: 1/-1;

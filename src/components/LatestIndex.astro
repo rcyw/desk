@@ -25,6 +25,7 @@ const lists = await Promise.all(
       app,
       href: href(id),
       title: data.title,
+      ...('tags' in data && data.tags && { tags: data.tags }),
       lang: data.lang,
       date: data.updatedAt ?? data.publishedAt,
       updated: !!data.updatedAt && data.updatedAt > data.publishedAt,

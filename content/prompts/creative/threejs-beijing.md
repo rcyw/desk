@@ -1,5 +1,6 @@
 ---
-title: Three.js · 1992 年北京胡同的初雪
+title: 1992 年北京胡同的初雪
+tags: [Three.js]
 description: 《北平·初雪》里，骑车人擦身而过，车铃声渐渐远了。绕过影壁，橘猫从石阶上跳下来，在雪地里踩出一串小梅花。
 lang: zh-CN
 publishedAt: '2026-12-27'

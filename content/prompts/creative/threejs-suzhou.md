@@ -1,5 +1,6 @@
 ---
-title: Three.js · 梅雨清晨的苏州水巷
+title: 梅雨清晨的苏州水巷
+tags: [Three.js]
 description: 清晨六点，沿着湿漉漉的石板路走上石拱桥。听木橹声从脚下穿过，回头看船尾的波纹把水里的白墙黛瓦一点点揉碎。
 lang: zh-CN
 publishedAt: '2026-12-26'

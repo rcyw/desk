@@ -89,6 +89,16 @@
   font-variant-numeric: tabular-nums;
 }
 
+.tech-tag {
+  padding-inline: 4px;
+  border: 1px solid var(--reading-rule);
+  border-radius: 3px;
+  background: var(--reading-panel);
+  color: var(--reading-muted);
+  font: 550 calc(0.6875rem * var(--reading-scale)) / 1.45 var(--p9-body-font);
+  overflow-wrap: anywhere;
+}
+
 .surface-button.p9-button,
 .document-toolbar-link,
 .reading-size,

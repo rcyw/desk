@@ -30,3 +30,14 @@ test('Latest respects manual ranges and does not expand for search results', () 
   assert.equal(latestView(entries, '2026-12-01', 7, 'older').count, 1);
   assert.equal(latestView(entries, '2026-12-03', 2, '').count, 0);
 });
+
+test('Latest finds a prompt by any tag within the selected date range', () => {
+  const entries = [
+    { date: '2026-12-01', title: 'Flight', tags: ['WebGL', 'Three.js'] },
+    { date: '2026-12-01', title: 'Other' },
+    { date: '2026-11-28', title: 'Snow', tags: ['Three.js'] },
+  ];
+  const view = latestView(entries, '2026-12-01', 2, 'three.js');
+  assert.equal(view.count, 1);
+  assert.deepEqual(view.groups.get('2026-12-01'), [entries[0]]);
+});

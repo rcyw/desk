@@ -246,7 +246,17 @@ const prompts = defineCollection({
       return entry;
     },
   }),
-  schema: publication,
+  schema: publication.safeExtend({
+    tags: z
+      .array(text)
+      .min(1)
+      .refine(
+        (tags) =>
+          new Set(tags.map((tag) => tag.toLowerCase())).size === tags.length,
+        'Duplicate prompt tag',
+      )
+      .optional(),
+  }),
 });
 
 const research = defineCollection({

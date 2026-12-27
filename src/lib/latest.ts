@@ -7,6 +7,7 @@ export interface LatestEntry {
   app: Exclude<DeskApp, 'latest'>;
   href: string;
   title: string;
+  tags?: string[];
   lang: string;
   date: string;
   updated: boolean;
@@ -55,7 +56,12 @@ export function latestView(
     if (entry.date < start) break;
     if (entry.date > today) continue;
     total++;
-    if (needle && !entry.title.toLowerCase().includes(needle)) continue;
+    if (
+      needle &&
+      !entry.title.toLowerCase().includes(needle) &&
+      !entry.tags?.some((tag) => tag.toLowerCase().includes(needle))
+    )
+      continue;
     count++;
     if (entry.updated) updated++;
     const group = groups.get(entry.date);

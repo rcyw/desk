@@ -747,6 +747,26 @@ sources:
       await server.stop();
     }
 
+    await t.test('prompt tags must be unique regardless of case', async () => {
+      const file = new URL(
+        'content/prompts/productivity/decision-fixture.md',
+        root,
+      );
+      const markdown = await readFile(file, 'utf8');
+      await writeFile(
+        file,
+        markdown.replace(/^---\n/, '---\ntags: [Three.js, three.js]\n'),
+      );
+      try {
+        await assert.rejects(build(), ({ stderr }) => {
+          assert.match(stderr, /Duplicate prompt tag/);
+          return true;
+        });
+      } finally {
+        await writeFile(file, markdown);
+      }
+    });
+
     await t.test('prompt slugs must be unique across categories', async () => {
       const folder = new URL('content/prompts/engineering/', root);
       await mkdir(folder);

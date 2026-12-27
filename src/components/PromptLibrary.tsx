@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { SelectArrow } from '../platinum';
 import type { PromptView } from '../lib/reading-position';
-import type { SearchEntry } from './ListSearch';
+import { PreviewTitle, type SearchEntry } from './ListSearch';
 import { promptCategories, type PromptCategory } from '../lib/content-paths';
 import type { PromptSummary } from '../lib/prompts';
 
@@ -152,7 +152,7 @@ export function PromptLibrary({
             )}
             {open && (
               <ol className="post-list" role="list" aria-label={label}>
-                {group.map(({ href, title, lang, detail, count }) => {
+                {group.map(({ href, title, lang, tags, detail, count }) => {
                   return (
                     <li key={href}>
                       <a
@@ -160,9 +160,12 @@ export function PromptLibrary({
                         href={href}
                         data-astro-reload=""
                       >
-                        <Heading className="post-preview-title" lang={lang}>
-                          {title}
-                        </Heading>
+                        <PreviewTitle
+                          as={Heading}
+                          title={title}
+                          lang={lang}
+                          tags={tags}
+                        />
                         <span className="prompt-count">
                           {count} {count === 1 ? 'prompt' : 'prompts'}
                         </span>

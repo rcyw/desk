@@ -1,5 +1,6 @@
 ---
-title: Three.js · 深空远航
+title: 深空远航
+tags: [Three.js]
 description: 在 ORBITAL — The Grand Tour 里，跟随 ASTRA-02 掠过蓝色海洋、红色峡谷和炽热的恒星，收下它从深空传回的三张照片。
 lang: zh-CN
 publishedAt: '2026-12-21'

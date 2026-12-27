@@ -16,6 +16,7 @@ export interface SearchEntry {
   lang: string;
   detail: string;
   date: string;
+  tags?: string[];
   topics?: BlogCatalog['topics'];
   source?: string;
   keywords?: string;
@@ -172,6 +173,34 @@ export function highlightMatches(title: string, needle: string) {
   return [...parts, title.slice(start)];
 }
 
+export function PreviewTitle({
+  as: Heading = 'h2',
+  title,
+  lang,
+  tags,
+  needle = '',
+}: Pick<SearchEntry, 'title' | 'lang' | 'tags'> & {
+  as?: 'h2' | 'h3' | 'span';
+  needle?: string;
+}) {
+  const heading = (
+    <Heading className="post-preview-title" lang={lang}>
+      {highlightMatches(title, needle)}
+    </Heading>
+  );
+  if (!tags?.length) return heading;
+  return (
+    <div className="tagged-title">
+      {heading}
+      {tags.map((tag) => (
+        <span className="tech-tag" key={tag}>
+          {highlightMatches(tag, needle)}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 export function TopicLinks({
   topics,
   needle = '',
@@ -202,6 +231,7 @@ export function matchingEntries(entries: SearchEntry[], needle: string) {
     if (
       matchedSections?.length ||
       [title, detail, date, source, entry.app, entry.keywords].some(matches) ||
+      entry.tags?.some(matches) ||
       topics?.some((topic) => matches(topic.title))
     ) {
       results.push(sections ? { ...entry, sections: matchedSections } : entry);
@@ -237,6 +267,7 @@ export function SearchResults({
               lang,
               detail,
               date,
+              tags,
               topics,
               source,
               sections,
@@ -256,9 +287,12 @@ export function SearchResults({
                   >
                     <div className="post-preview-copy">
                       {app && <span className="desk-search-app">{app}</span>}
-                      <h2 className="post-preview-title" lang={lang}>
-                        {highlightMatches(title, needle)}
-                      </h2>
+                      <PreviewTitle
+                        title={title}
+                        lang={lang}
+                        tags={tags}
+                        needle={needle}
+                      />
                       <p lang={source ? undefined : lang}>
                         {highlightMatches(detail, needle)}
                       </p>
