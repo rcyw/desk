@@ -239,19 +239,22 @@ test('AI Brief shares destinations across Go and the toolbar and restores focus'
   const toolbar = page.getByRole('navigation', { name: 'AI Brief navigation' });
   const current = toolbar.getByRole('link', { name: 'Current' });
   const archive = toolbar.getByRole('link', { name: 'Archive' });
+  // The URL can change before the persisted desktop renders the new toolbar.
+  const activePage = page.locator('[aria-current="page"]');
   const go = page.getByRole('button', { name: 'Go', exact: true });
 
   await go.press('Enter');
   await page.getByRole('menuitem', { name: 'Archive' }).click();
   await page.waitForURL(root + 'brief/archive/');
-  assert.equal(await archive.getAttribute('aria-current'), 'page');
+  await archive.and(activePage).waitFor();
   assert.equal(await current.getAttribute('aria-current'), null);
 
   await go.press('Enter');
   await page.getByRole('menuitem', { name: 'Latest Issue' }).click();
   await page.waitForURL(root + 'brief/');
   await page.locator('#brief-content:focus').waitFor();
-  assert.equal(await current.getAttribute('aria-current'), 'page');
+  await current.and(activePage).waitFor();
+  assert.equal(await archive.getAttribute('aria-current'), null);
   assert.equal(
     await page.locator('.skip-link').getAttribute('href'),
     '#brief-content',
