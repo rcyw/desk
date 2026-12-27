@@ -1,5 +1,6 @@
 ---
-title: Three.js · 机械交响诗
+title: 机械交响诗
+tags: [Three.js]
 description: 在 OPUS — Mechanical Symphony 里，六台机械合奏两分钟。涡扇低鸣，腕表打着拍子，机械蜂鸟脚下的音乐盒奏出旋律。
 lang: zh-CN
 publishedAt: '2026-12-15'

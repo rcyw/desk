@@ -90,6 +90,8 @@ const secondaryUpdatedAt =
     <header class="article-header">
       <div class="article-meta" lang="en">
         {articleType && <span class="article-type">{articleType}</span>}
+        {entry.collection === 'prompts' &&
+          entry.data.tags?.map((tag) => <span class="tech-tag">{tag}</span>)}
         <span class="article-primary-date">
           {promptUpdatedAt ? (
             <span class="prompt-date-label">{primaryDateLabel}</span>

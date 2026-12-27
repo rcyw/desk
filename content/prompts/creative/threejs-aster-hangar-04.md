@@ -1,5 +1,6 @@
 ---
-title: Three.js · 04 号机库的变形机甲
+title: 04 号机库的变形机甲
+tags: [Three.js]
 description: 在 Aster — Hangar 04 里逐帧观察四台机甲变形。跑车的前轮翻上肩头，摩托车的车架展开成机械黑豹的脊柱。
 lang: zh-CN
 publishedAt: '2026-12-15'

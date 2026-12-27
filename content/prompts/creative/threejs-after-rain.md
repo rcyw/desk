@@ -1,5 +1,6 @@
 ---
-title: Three.js · 雨后的日本住宅小巷
+title: 雨后的日本住宅小巷
+tags: [Three.js]
 description: 在 After Rain 里沿巷漫步，看 HDR 全局光照和实时反射如何呈现暮色与灯影。
 lang: zh-CN
 publishedAt: '2026-12-14'

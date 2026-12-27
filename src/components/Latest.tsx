@@ -9,7 +9,7 @@ import {
   type RangeDays,
 } from '../lib/latest';
 import { PixelIcon } from '../platinum';
-import { highlightMatches } from './ListSearch';
+import { PreviewTitle } from './ListSearch';
 
 export function useLatest(
   listing: LatestListing | undefined,
@@ -82,8 +82,8 @@ export function LatestList({
       {!view.count && (
         <div className="blog-empty">
           <p>
-            {needle ? 'No matching titles' : 'No new or updated items'} in the
-            last {days} days.
+            {needle ? 'No matches' : 'No new or updated items'} in the last{' '}
+            {days} days.
           </p>
           {next && (
             <button
@@ -103,16 +103,20 @@ export function LatestList({
             {date === today ? 'Today' : date === yesterday ? 'Yesterday' : ''}
           </h2>
           <ul className="post-list" role="list">
-            {items.map(({ app, title, lang, href, updated }) => (
+            {items.map(({ app, title, lang, tags, href, updated }) => (
               <li key={href}>
                 <a href={href} data-astro-reload="" className="latest-row">
                   <span className="latest-app">
                     <PixelIcon name={deskApps[app].icon} size={16} />
                     {deskApps[app].label}
                   </span>
-                  <span className="post-preview-title" lang={lang}>
-                    {highlightMatches(title, needle)}
-                  </span>
+                  <PreviewTitle
+                    as="span"
+                    title={title}
+                    lang={lang}
+                    tags={tags}
+                    needle={needle}
+                  />
                   <span className="latest-status" data-updated={updated}>
                     {updated ? 'Updated' : 'New'}
                   </span>

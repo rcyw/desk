@@ -1,5 +1,6 @@
 ---
-title: Three.js · 发条邮差
+title: 发条邮差
+tags: [Three.js]
 description: 在 Clockwork Courier 里，帮 Pip 用一颗能源核心启动三道机关，点亮灯塔，为迷航的邮政飞艇引路。
 lang: zh-CN
 publishedAt: '2026-12-14'

@@ -64,19 +64,8 @@ export async function GET() {
       });
     }
   }
-  for (const {
-    summary: { href, title, detail, lang, date },
-    sections,
-  } of prompts)
-    entries.push({
-      app: deskApps.prompts.label,
-      href,
-      title,
-      detail,
-      lang,
-      date,
-      sections,
-    });
+  for (const { search } of prompts)
+    entries.push({ app: deskApps.prompts.label, ...search });
   for (const { id, title, lang, href, description, date, keywords } of work)
     if (id.startsWith('akernel/notes/'))
       entries.push({

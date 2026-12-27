@@ -57,7 +57,7 @@
     grid-template-columns: 1fr auto;
     gap: 4px;
   }
-  .latest-row .post-preview-title {
+  .latest-row > :is(.post-preview-title, .tagged-title) {
     grid-row: 2;
     grid-column: 1/-1;
   }

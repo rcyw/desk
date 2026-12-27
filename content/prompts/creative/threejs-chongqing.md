@@ -1,5 +1,6 @@
 ---
-title: Three.js · 雨后的重庆梯坎
+title: 雨后的重庆梯坎
+tags: [Three.js]
 description: 夏日暴雨刚停，顺着小面馆门前的石阶往下走。绕过最后一面石墙，大桥、江面和对岸的万家灯火在几步之间铺满视野。
 lang: zh-CN
 publishedAt: '2026-12-26'

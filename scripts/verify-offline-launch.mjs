@@ -493,6 +493,48 @@ test('Prompts keeps collapsed groups and the mobile category across reading and 
   assert.equal(await group.getAttribute('aria-expanded'), 'true');
 });
 
+test('Prompts and All Desk highlight technology tags independently of titles', async (t) => {
+  const { page, root } = await openDesk(t, {}, 'prompts/');
+  const { entries } = await (
+    await fetch(root + 'search/prompts.v1.json')
+  ).json();
+  const tag = 'Three.js';
+  const tagged = entries.filter((entry) => entry.tags?.includes(tag));
+  assert.ok(tagged.length > 0);
+  const { href, title, tags } = tagged[0];
+  const row = page.locator(`.post-preview[href="${href}"]`);
+  assert.deepEqual(await row.locator('.tech-tag').allTextContents(), tags);
+  assert.equal(await row.locator('.post-preview-title').textContent(), title);
+
+  async function checkMatches() {
+    for (const entry of tagged) {
+      const result = page.locator(`.post-preview[href="${entry.href}"]`);
+      assert.equal(
+        await result.locator('.tech-tag mark').first().textContent(),
+        tag,
+      );
+      assert.doesNotMatch(
+        await result.locator('.post-preview-title').textContent(),
+        /^Three\.js · /,
+      );
+    }
+  }
+
+  await page.getByRole('button', { name: 'Search prompts' }).click();
+  await page.getByRole('searchbox').fill(tag.toLowerCase());
+  await checkMatches();
+  await page.getByRole('button', { name: 'All Desk' }).click();
+  await row.locator('.desk-search-app').waitFor();
+  await checkMatches();
+
+  await row.click();
+  assert.equal(await page.locator('#article-title').textContent(), title);
+  assert.deepEqual(
+    await page.locator('.article-meta .tech-tag').allTextContents(),
+    tags,
+  );
+});
+
 test('Prompts links to matching sections and restores the selected link on return', async (t) => {
   const { page, root } = await openDesk(
     t,
